@@ -10,6 +10,8 @@ import random
 
 from PIL import Image, ImageDraw
 
+import icones
+
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RP = os.path.join(RAIZ, "vendor", "RP")
 ICONES = os.path.join(RAIZ, "recursos", "RP", "textures", "bichos", "items")
@@ -91,6 +93,10 @@ def cena(nome, largura, altura, horizonte, bichos):
     tela.convert("RGB").resize((largura, altura), Image.LANCZOS).save(os.path.join(SAIDA, nome), optimize=True)
 
 
+def _ampliar(origem, nome):
+    Image.open(origem).resize((96, 96), Image.NEAREST).save(os.path.join(SAIDA, f"{nome}.png"), optimize=True)
+
+
 def main():
     os.makedirs(SAIDA, exist_ok=True)
     b = lambda ave, pele, x, y, t, giro=35, *mostra: {
@@ -109,9 +115,14 @@ def main():
     cena("ganso.png", 1100, 360, 215, [
         b("ganso", "canadense", 150, 315, 11), b("ganso", "branco", 420, 315, 11),
         b("ganso", "branco", 690, 315, 11, 35, "bowtie"), b("ganso", "filhote", 950, 315, 7)])
-    for icone in ("ovo_de_ouro", "ovo_cozido", "omelete"):
-        Image.open(os.path.join(ICONES, f"{icone}.png")).resize((96, 96), Image.NEAREST).save(
-            os.path.join(SAIDA, f"{icone}.png"), optimize=True)
+    for nome in ("ovo_de_ouro", "ovo_cozido", "omelete"):
+        _ampliar(os.path.join(ICONES, f"{nome}.png"), nome)
+    # no jogo estes três usam o ícone do Naturalist; aqui vai um desenho nosso
+    for nome, desenho in (("pato_assado", icones.PATO_ASSADO), ("ganso_assado", icones.GANSO_ASSADO),
+                          ("franganto", icones.FRANGANTO)):
+        caminho = os.path.join(SAIDA, f"{nome}.png")
+        icones.desenhar(desenho, caminho)
+        _ampliar(caminho, nome)
     print("imagens em", SAIDA)
 
 

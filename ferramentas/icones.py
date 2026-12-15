@@ -1,6 +1,8 @@
 """Desenha os ícones 16x16 que são nossos (o Naturalist não tem): ovo cozido, omelete e ovo de ouro.
 
 Uso: python ferramentas/icones.py   ->  recursos/RP/textures/bichos/items/*.png
+Os assados daqui são só para o README (imagens.py): no jogo o ícone deles é o do Naturalist, que não
+pode ir para o repositório.
 Cada letra do desenho é uma cor; "." é transparente.
 """
 import os
@@ -27,6 +29,14 @@ CORES = {
     "e": (255, 245, 170, 255),  # brilho do ouro
     "d": (214, 150, 24, 255),   # ouro na sombra
     "w": (255, 255, 255, 255),  # faísca
+    "K": (84, 40, 16, 255),     # contorno do assado
+    "R": (198, 108, 44, 255),   # assado
+    "H": (238, 166, 88, 255),   # brilho do assado
+    "D": (150, 74, 28, 255),    # assado na sombra
+    "V": (104, 168, 62, 255),   # folha
+    "U": (62, 116, 40, 255),    # folha na sombra
+    "P": (232, 234, 238, 255),  # prato
+    "S": (168, 174, 186, 255),  # prato na sombra
 }
 
 OVO_COZIDO = """
@@ -84,6 +94,63 @@ OVO_DE_OURO = """
 .....kkkkkk.....
 ................
 ................
+"""
+
+PATO_ASSADO = """
+................
+........KKKKK...
+.......KRRRRRK..
+......KRHHRRRRK.
+.....KRHHRRRRRK.
+.....KRHRRRRRRK.
+.....KRRRRRRRDK.
+.....KRRRRRRDDK.
+.....KRRRRRDDK..
+.....KKRRDDDK...
+....cbbKKKKK....
+...cbbbc........
+.ccbbbc.........
+.cbbbc..........
+.cbbcc..........
+..cc............
+"""
+
+GANSO_ASSADO = """
+................
+................
+................
+.....KKKKKK.....
+...KKRRRRRRKK...
+..KRRHHHRRRRRK..
+.KRRHHRRRRRRRRK.
+.KRHHRRRRKKKRRK.
+.KRHRRRRKHHRKRK.
+.KRRRRRKHRRRRKcc
+.KRRRRRKRRRRDKbc
+.KDRRRRRKRRDKbbc
+..KDDRRRDKKKccc.
+...KKDDDDDDK....
+.....KKKKKK.....
+................
+"""
+
+FRANGANTO = """
+..cc...cc...cc..
+.cbbc.cbbc.cbbc.
+..cbc.cbbc.cbc..
+...KKKKbbKKKK...
+..KRRRRKKRRRRK..
+.KRHHRRRRRRRRRK.
+.KRHRRHHHRRRRDK.
+KRRRRHHRRRRRRRDK
+KRRRRHRRRRRRRRDK
+KRRRRRRRRRRRRDDK
+.KRRRRRRRRRRDDK.
+.VKDRRRRRRDDDKV.
+VUVVKKKKKKKKVVUV
+PPPUVVUVVUVVUPPP
+.SPPPPPPPPPPPPS.
+...SSSSSSSSSS...
 """
 
 

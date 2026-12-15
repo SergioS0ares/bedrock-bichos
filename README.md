@@ -85,15 +85,35 @@ O **ganso** domado também bica quem te ataca e quem você ataca, e para de roub
 
 | | Comida | Como fazer | Fome | Saturação |
 |---|---|---|---|---|
-| | Pato assado | Pato cru na fornalha, no defumador ou na fogueira | 6 | 0,6 |
-| | Ganso assado | Ganso cru na fornalha, no defumador ou na fogueira | 8 | 0,8 |
-| | **Franganto** | Frango assado + pato assado + ganso assado | 16 | 1,2 |
+| <img src="docs/imagens/pato_assado.png" alt="" width="32"> | Pato assado | Pato cru na fornalha, no defumador ou na fogueira | 6 | 0,6 |
+| <img src="docs/imagens/ganso_assado.png" alt="" width="32"> | Ganso assado | Ganso cru na fornalha, no defumador ou na fogueira | 8 | 0,8 |
+| <img src="docs/imagens/franganto.png" alt="" width="32"> | **Franganto** | Frango assado + pato assado + ganso assado | 16 | 1,2 |
 | <img src="docs/imagens/ovo_cozido.png" alt="" width="32"> | Ovo cozido | Ovo de galinha, pato ou ganso no fogo | 3 | 0,6 |
 | <img src="docs/imagens/omelete.png" alt="" width="32"> | Omelete | 2 ovos cozidos + 1 cogumelo marrom | 8 | 0,8 |
 
-A barra de fome cheia tem 20 pontos, e cada coxinha vale 2. O Franganto enche 8 coxinhas e deixa a saturação no máximo.
+A barra de fome tem 10 coxinhas, e cada uma vale 2 pontos: 20 no total. O Franganto enche 8 coxinhas de uma vez e deixa a saturação no máximo. Com a barra zerada, são 2 Frangantos para encher tudo; com 2 coxinhas ou mais, basta 1.
+
+Os desenhos do pato assado, do ganso assado e do Franganto são desta página. No jogo, o ícone dos três é o do Naturalist.
 
 Ovo de pato e de ganso também servem no **bolo** e na **torta de abóbora**. Pato cru (2) e ganso cru (3) dá para comer, mas enchem pouco.
+
+## 🔧 Bugs corrigidos
+
+**Em relação ao Naturalist 3.0**, de onde vêm o pato e o ganso:
+
+- **Bichos demais e lag:** cada bicho tinha 6 regras de nascimento que se somavam. Agora é uma só, com o peso e os grupos da galinha.
+- **Filhote de ganso:** o cruzamento dava um ovo. Agora nasce um filhote.
+
+**Nos testes deste addon dentro do jogo:**
+
+- O ovo jogado ficava parado no chão, sem chocar, e fazia barulho de dano como se fosse um bicho.
+- O filhote afundava a cabeça, soltava bolhas e se afogava.
+- Pato e ganso sumiam só pela distância. Agora seguem a regra da galinha.
+- O patinho seguia o ganso como se fosse a mãe.
+- Os dois caíam como pedra. Agora planam.
+- O jogo recusava o sensor de dano, e com isso não funcionavam a queda sem machucar nem a voadinha do pato assustado.
+
+A correção do barulho do ovo e a do sensor de dano são as mais novas e ainda estão sendo conferidas no jogo.
 
 ## Instalar
 
@@ -124,7 +144,7 @@ Precisam dos truques ligados.
 | [bichos/enfeites.py](bichos/enfeites.py) | Molde da cartola, pintura da cartola e da gravata |
 | [bichos/importar.py](bichos/importar.py) | Copia do zip do Naturalist o visual e os sons para `vendor/` |
 | [build.py](build.py) | Monta, confere as referências e empacota o `.mcaddon` |
-| [ferramentas/icones.py](ferramentas/icones.py) | Desenha os ícones do ovo de ouro, do ovo cozido e da omelete |
+| [ferramentas/icones.py](ferramentas/icones.py) | Desenha os ícones do ovo de ouro, do ovo cozido e da omelete, e os assados desta página |
 | [ferramentas/imagens.py](ferramentas/imagens.py) | Monta as imagens deste README |
 | [docs/design.md](docs/design.md) | As decisões do projeto e o porquê de cada uma |
 | [docs/conferir-no-jogo.md](docs/conferir-no-jogo.md) | Roteiro para testar tudo dentro do jogo |
@@ -136,7 +156,7 @@ Os testes usam o pytest: `python -m pip install pytest` e depois `python -m pyte
 ## Créditos
 
 - **Naturalist 3.0:** modelo, animações, texturas e sons do pato e do ganso, dos autores do addon. Esses arquivos ficam fora do repositório.
-- **Deste projeto:** comportamento, receitas, cartola, pintura da gravata e os ícones do ovo de ouro, do ovo cozido e da omelete.
+- **Deste projeto:** comportamento, receitas, cartola, pintura da gravata, os ícones do ovo de ouro, do ovo cozido e da omelete, e os desenhos dos assados nesta página.
 - As imagens desta página foram montadas com o modelo do addon. Não são capturas de tela do jogo.
 
 Projeto de fã, sem ligação com a Mojang, a Microsoft ou os autores do Naturalist.
