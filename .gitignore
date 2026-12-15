@@ -1,0 +1,12 @@
+# Addons de terceiros e o que sai deles: ficam só no seu PC
+# (os modelos, texturas e sons são dos autores dos mods, não vão para o GitHub)
+fontes/
+vendor/
+
+# O que o build gera
+dist/
+*.mcaddon
+
+# Python / testes
+__pycache__/
+.pytest_cache/
