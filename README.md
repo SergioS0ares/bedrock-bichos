@@ -4,10 +4,11 @@ Addon para Minecraft Bedrock que traz o **ganso** e o **pato**, com o **Frangant
 
 ## O que tem
 
-- **Nascem como a galinha:** grupos de 2 a 4, sem encher o mundo.
+- **Nascem e somem como a galinha:** grupos de 2 a 4, dividindo o limite de animais com as galinhas, sem encher o mundo.
+  - Só somem como a galinha some: sem nome nem coleira, no escuro, parados há um tempo e longe de todo jogador.
   - O pato aparece em planície, floresta e rio.
   - O ganso aparece em planície e rio.
-- **Botam ovo** a cada 5 a 10 minutos.
+- **Botam ovo** a cada 5 a 10 minutos. O ovo cai como item, igual ao de galinha.
   - O ovo jogado, ou lançado pelo **dispensador**, pode nascer um filhote (1 chance em 8, igual ao ovo de galinha).
 - **Cruzam** com sementes e nasce um filhote.
 - **Drops:** soltam pena e carne crua. Se morrem pegando fogo, a carne já sai assada.
@@ -62,11 +63,13 @@ python -m pytest
 5. Mate um pato com espada de fogo: deve sair pato assado e pena.
 6. Asse ganso cru na fornalha. Junte frango assado, pato assado e ganso assado na mesa de trabalho: deve sair o Franganto.
 7. Bata num ganso: ele e os gansos perto devem vir bicar você.
-8. Na água, os dois devem boiar e nadar com a animação de nado.
+8. Na água, os dois devem boiar e nadar com a animação de nado, sem soltar bolhas nem gemer de dano.
 9. À noite, perto de gansos adultos, deixe um zumbi chegar: os gansos devem grasnar e ir bicar o zumbi.
 10. Largue alguns itens no chão perto de um ganso e espere ele ficar travesso: ele deve pegar um e fugir. Veja se o item aparece no bico. Jogue uma semente perto: ele deve largar o item.
 11. Faça um pato ter filhotes e ande com a mãe pela água: os filhotes devem ir atrás.
 12. Deixe patos num lago por uns 10 minutos: deve aparecer bacalhau cru na água.
 13. Faça um bolo e uma torta de abóbora com ovo de pato. Asse um ovo de galinha e um de ganso, e faça a omelete.
+14. Jogue um ovo de pato no chão: ele deve quebrar na hora, como o de galinha, e não ficar parado no chão.
+15. Ande para longe (mais de 60 blocos) e volte de dia: os patos e gansos devem continuar lá, como as galinhas.
 
 Se algo não aparecer, copie o log de conteúdo do jogo (Configurações > Criador > Log de conteúdo).

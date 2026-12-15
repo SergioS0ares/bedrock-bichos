@@ -40,6 +40,12 @@ O dono quer o ganso e o pato do Naturalist 3.0 sem o resto do mod, que é bichad
 - **Pato pescador:** segunda entrada no `spawn_entity` do pato adulto: `minecraft:cod` a cada 240 a 480 s, só com `bichos:nadando` ligado.
 - **Ovos na cozinha:** as receitas de bolo e torta do jogo só aceitam `minecraft:egg`, então há cópias com o ovo de pato e com o de ganso. Qualquer ovo vira ovo cozido (3; 0,6) no fogo. A omelete (8; 0,8) leva 2 ovos cozidos e 1 cogumelo marrom.
 
+## Correções do primeiro teste no jogo (2026-12-15)
+
+- **Ovo parado no chão:** o item e a entidade do ovo jogado tinham o mesmo nome (`bichos:ovo_de_pato`), e o ovo virava um bicho parado que apanhava e não chocava. A entidade passou a ser `bichos:ovo_de_<ave>_jogado`, e um teste garante que nenhuma entidade tem o nome de um item.
+- **Bolhas na água:** o grupo `bichos:na_agua` usava o `minecraft:buoyant`, que no jogo só o barco usa, sem gravidade. O filhote boiava com a cabeça dentro da água e se afogava, soltando bolha e gemendo. O grupo saiu: o bicho boia com o `behavior.float`, como a galinha, e respira na água. O sensor também piscava na beira, onde o bicho está na água e no chão ao mesmo tempo. Agora ele só sai da água pisando fora dela.
+- **Despawn:** era `despawn_from_distance`, que some com o bicho só pela distância. Agora é o filtro da galinha.
+
 ## Decisões
 
 - **Repositório público, com o código todo nosso:**

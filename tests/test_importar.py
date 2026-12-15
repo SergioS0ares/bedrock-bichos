@@ -85,7 +85,7 @@ def test_toda_textura_que_o_conteudo_usa_e_importada(vendor):
     caminhos = [t["textures"] for t in arquivos["RP/textures/item_texture.json"]["texture_data"].values()]
     for ave in conteudo.AVES:
         caminhos += arquivos[f"RP/entity/{ave}.json"]["minecraft:client_entity"]["description"]["textures"].values()
-        caminhos.append(arquivos[f"RP/entity/ovo_de_{ave}.json"]["minecraft:client_entity"]["description"]["textures"]["default"])
+        caminhos.append(arquivos[f"RP/entity/ovo_de_{ave}_jogado.json"]["minecraft:client_entity"]["description"]["textures"]["default"])
     for caminho in caminhos:
         if os.path.isfile(os.path.join(RECURSOS, f"{caminho}.png")):
             continue  # ícone nosso, não vem do Naturalist

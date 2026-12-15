@@ -60,11 +60,19 @@ def _componentes_comuns(ave, a):
         "minecraft:can_climb": {},
         "minecraft:physics": {},
         "minecraft:pushable": {"is_pushable": True, "is_pushable_by_piston": True},
-        "minecraft:breathable": {"total_supply": 15, "suffocate_time": 0},
+        # respira na água: o filhote boiando com a cabeça na água se afogava (bolha e gemido)
+        "minecraft:breathable": {"total_supply": 15, "suffocate_time": 0, "breathes_water": True},
         "minecraft:nameable": {},
         "minecraft:leashable": {"soft_distance": 4.0, "hard_distance": 6.0, "max_distance": 10.0},
         "minecraft:balloonable": {"mass": 0.5},
-        "minecraft:despawn": {"despawn_from_distance": {}},
+        # o mesmo da galinha: só some sem nome nem coleira, no escuro, parado e longe de todos
+        "minecraft:despawn": {"filters": [{"all_of": [
+            {"test": "is_persistent", "value": False},
+            {"test": "light_level", "operator": "<", "value": 8},
+            {"test": "inactivity_timer", "subject": "self", "value": 600},
+            {"test": "random_chance", "value": 50},
+            {"test": "distance_to_nearest_player", "operator": ">", "value": 54},
+        ]}]},
         "minecraft:conditional_bandwidth_optimization": {},
         "minecraft:is_hidden_when_invisible": {},
         "minecraft:game_event_movement_tracking": {"emit_flap": True},
@@ -78,7 +86,9 @@ def _componentes_comuns(ave, a):
                 {"test": "in_water"},
                 {"test": "bool_property", "domain": "bichos:nadando", "value": False}]},
              "event": "bichos:entrou_na_agua"},
+            # na beira está na água e no chão ao mesmo tempo: só sai pisando fora da água
             {"filters": {"all_of": [
+                {"test": "in_water", "value": False},
                 {"test": "on_ground"},
                 {"test": "bool_property", "domain": "bichos:nadando", "value": True}]},
              "event": "bichos:saiu_da_agua"},
@@ -145,13 +155,6 @@ def _grupos(ave):
             },
             "minecraft:spawn_entity": {"entities": _o_que_o_adulto_solta(ave)},
         },
-        "bichos:na_agua": {
-            # boia na água em vez de afundar
-            "minecraft:buoyant": {
-                "base_buoyancy": 0.499, "apply_gravity": False, "simulate_waves": False,
-                "liquid_blocks": ["minecraft:water", "minecraft:flowing_water"],
-            },
-        },
     }
 
 
@@ -168,14 +171,9 @@ def _eventos(ave, a):
             "add": {"component_groups": ["bichos:adulto"]},
             "remove": {"component_groups": ["bichos:filhote"]},
         },
-        "bichos:entrou_na_agua": {
-            "add": {"component_groups": ["bichos:na_agua"]},
-            "set_property": {"bichos:nadando": True},
-        },
-        "bichos:saiu_da_agua": {
-            "remove": {"component_groups": ["bichos:na_agua"]},
-            "set_property": {"bichos:nadando": False},
-        },
+        # boiar fica com o behavior.float, como a galinha; isto só troca a animação
+        "bichos:entrou_na_agua": {"set_property": {"bichos:nadando": True}},
+        "bichos:saiu_da_agua": {"set_property": {"bichos:nadando": False}},
     }
     if len(a["cores"]) > 1:
         # cor sorteada quando nasce no mundo; o filhote de ovo ou cruzamento também sorteia
@@ -295,7 +293,8 @@ def entidade_do_ovo(ave):
     return {
         "format_version": FORMATO_ENTIDADE,
         "minecraft:entity": {
-            "description": {"identifier": f"bichos:ovo_de_{ave}", "is_spawnable": False, "is_summonable": True},
+            # nome diferente do item: com o mesmo nome o jogo confundia os dois
+            "description": {"identifier": f"bichos:ovo_de_{ave}_jogado", "is_spawnable": False, "is_summonable": True},
             "components": {
                 "minecraft:collision_box": {"width": 0.25, "height": 0.25},
                 "minecraft:projectile": {
@@ -407,7 +406,7 @@ def itens():
             "minecraft:max_stack_size": 16,
             "minecraft:throwable": {"do_swing_animation": True, "launch_power_scale": 1.0, "max_launch_power": 1.0},
             # projectile também é o que deixa o dispensador lançar o ovo
-            "minecraft:projectile": {"projectile_entity": f"bichos:ovo_de_{ave}", "minimum_critical_power": 1.25},
+            "minecraft:projectile": {"projectile_entity": f"bichos:ovo_de_{ave}_jogado", "minimum_critical_power": 1.25},
         }, OVOS)
     saida["franganto"] = _item("franganto", "Franganto", _comida(*FRANGANTO, True), COMIDA)
     saida["ovo_cozido"] = _item("ovo_cozido", "Ovo cozido", _comida(*OVO_COZIDO, True, carne=False), COMIDA)
@@ -626,7 +625,7 @@ def entidade_do_cliente_do_ovo(ave):
         "format_version": "1.10.0",
         "minecraft:client_entity": {
             "description": {
-                "identifier": f"bichos:ovo_de_{ave}",
+                "identifier": f"bichos:ovo_de_{ave}_jogado",
                 "materials": {"default": "egg"},
                 "textures": {"default": f"{PASTA_TEXTURAS}/items/ovo_de_{ave}"},
                 "geometry": {"default": "geometry.item_sprite"},
@@ -678,11 +677,11 @@ def arquivos():
     saida = {}
     for ave in AVES:
         saida[f"BP/entities/{ave}.json"] = entidade(ave)
-        saida[f"BP/entities/ovo_de_{ave}.json"] = entidade_do_ovo(ave)
+        saida[f"BP/entities/ovo_de_{ave}_jogado.json"] = entidade_do_ovo(ave)
         saida[f"BP/spawn_rules/{ave}.json"] = regra_de_nascimento(ave)
         saida[f"BP/loot_tables/entities/{ave}.json"] = loot(ave)
         saida[f"RP/entity/{ave}.json"] = entidade_do_cliente(ave)
-        saida[f"RP/entity/ovo_de_{ave}.json"] = entidade_do_cliente_do_ovo(ave)
+        saida[f"RP/entity/ovo_de_{ave}_jogado.json"] = entidade_do_cliente_do_ovo(ave)
         saida[f"RP/render_controllers/{ave}.json"] = controle_de_render(ave)
     for chave, item in itens().items():
         saida[f"BP/items/{chave}.json"] = item

@@ -61,8 +61,8 @@ def test_adulto_bota_ovo_como_a_galinha(arquivos, ave):
 
 @pytest.mark.parametrize("ave", AVES)
 def test_ovo_quebrado_nasce_filhote_como_o_da_galinha(arquivos, ave):
-    ovo = arquivos[f"BP/entities/ovo_de_{ave}.json"]["minecraft:entity"]
-    assert ovo["description"]["identifier"] == f"bichos:ovo_de_{ave}"
+    ovo = arquivos[f"BP/entities/ovo_de_{ave}_jogado.json"]["minecraft:entity"]
+    assert ovo["description"]["identifier"] == f"bichos:ovo_de_{ave}_jogado"
     chance = ovo["components"]["minecraft:projectile"]["on_hit"]["spawn_chance"]
     assert chance == {
         "first_spawn_chance": 8,
@@ -79,9 +79,34 @@ def test_ovo_pode_ser_jogado_e_lancado_pelo_dispensador(arquivos, ave):
     item = arquivos[f"BP/items/ovo_de_{ave}.json"]["minecraft:item"]
     comp = item["components"]
     # projectile é o que o dispensador usa para lançar o item; throwable é o que a mão usa
-    assert comp["minecraft:projectile"]["projectile_entity"] == f"bichos:ovo_de_{ave}"
+    assert comp["minecraft:projectile"]["projectile_entity"] == f"bichos:ovo_de_{ave}_jogado"
     assert "minecraft:throwable" in comp
     assert comp["minecraft:max_stack_size"] == 16
+
+
+def test_nenhuma_entidade_tem_o_nome_de_um_item(arquivos):
+    """Item e entidade com o mesmo nome confundem o jogo: o ovo virava um bicho parado no chão
+    que apanhava e não chocava."""
+    entidades = {v["minecraft:entity"]["description"]["identifier"]
+                 for k, v in arquivos.items() if k.startswith("BP/entities/")}
+    itens = {v["minecraft:item"]["description"]["identifier"]
+             for k, v in arquivos.items() if k.startswith("BP/items/")}
+    assert entidades and itens
+    assert not entidades & itens
+
+
+@pytest.mark.parametrize("ave", AVES)
+def test_some_do_mundo_igual_a_galinha(arquivos, ave):
+    """O filtro da galinha: só some quem não tem nome nem coleira, no escuro, parado há tempo
+    e longe de todo jogador. Antes sumia só pela distância."""
+    entidade = arquivos[f"BP/entities/{ave}.json"]["minecraft:entity"]
+    assert entidade["components"]["minecraft:despawn"] == {"filters": [{"all_of": [
+        {"test": "is_persistent", "value": False},
+        {"test": "light_level", "operator": "<", "value": 8},
+        {"test": "inactivity_timer", "subject": "self", "value": 600},
+        {"test": "random_chance", "value": 50},
+        {"test": "distance_to_nearest_player", "operator": ">", "value": 54},
+    ]}]}
 
 
 # --- Cruzamento e filhote --------------------------------------------------
@@ -119,6 +144,27 @@ def test_sabe_quando_esta_nadando(arquivos, ave):
         "type": "bool", "default": False, "client_sync": True}
     eventos = [t["event"] for t in entidade["components"]["minecraft:environment_sensor"]["triggers"]]
     assert eventos == ["bichos:entrou_na_agua", "bichos:saiu_da_agua"]
+
+
+@pytest.mark.parametrize("ave", AVES)
+def test_so_sai_da_agua_quando_pisa_fora_dela(arquivos, ave):
+    """Na beira, o bicho fica na água e no chão ao mesmo tempo: se sair da água fosse só pisar
+    no chão, o sensor ligava e desligava a cada tick."""
+    sensor = arquivos[f"BP/entities/{ave}.json"]["minecraft:entity"]["components"]["minecraft:environment_sensor"]
+    sair = next(t for t in sensor["triggers"] if t["event"] == "bichos:saiu_da_agua")
+    assert {"test": "in_water", "value": False} in sair["filters"]["all_of"]
+    assert {"test": "on_ground"} in sair["filters"]["all_of"]
+
+
+@pytest.mark.parametrize("ave", AVES)
+def test_boia_como_a_galinha_e_nao_afoga(arquivos, ave):
+    """Boia pulando como a galinha (behavior.float), sem o buoyant de barco; e respira na água,
+    senão o filhote com a cabeça na água se afogava soltando bolha e gemendo."""
+    entidade = arquivos[f"BP/entities/{ave}.json"]["minecraft:entity"]
+    assert "bichos:na_agua" not in entidade["component_groups"]
+    assert "minecraft:buoyant" not in json.dumps(entidade)
+    assert entidade["components"]["minecraft:behavior.float"] == {"priority": 0}
+    assert entidade["components"]["minecraft:breathable"]["breathes_water"] is True
 
 
 # --- Drop -----------------------------------------------------------------
