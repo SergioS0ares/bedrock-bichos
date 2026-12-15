@@ -32,6 +32,14 @@ O dono quer o ganso e o pato do Naturalist 3.0 sem o resto do mod, que é bichad
 - **Ganso:** apanhou, fica bravo e bica (dano 1), e os gansos perto também ficam bravos. Fora isso ele é manso.
 - **Fica de fora do Naturalist:** domar, tingir e as peles especiais.
 
+## Melhorias (2026-12-15)
+
+- **Ganso de guarda:** `nearest_attackable_target` no grupo `bichos:adulto`, famílias zombie, skeleton, spider e illager, a até 10 blocos e só se vir o monstro. Ao escolher o alvo, o `on_target_acquired` já existente deixa o ganso bravo e o bravo chama os gansos de perto. Um controle de animação nosso (`controller.animation.bichos.ganso.alarme`) toca o grasnado `angry` quando o ganso passa a ter alvo. Creeper, enderman e piglin zumbi ficam de fora.
+- **Ganso ladrão:** os grupos `bichos:calmo` e `bichos:travesso` se revezam, cada um com o seu `minecraft:timer` (calmo: 180 a 420 s; travesso: 25 s). Dois timers no mesmo bicho brigam, por isso nunca ficam juntos. Travesso tem `pickup_items` (até 6 blocos) e `avoid_mob_type` do jogador. `shareables` dá prioridade 0 às sementes, e é isso que faz o ganso largar o item roubado para pegar a semente. `equipment` faz o item cair quando ele morre. O importador põe um locator `held_item` na cabeça do modelo, como o da raposa, para o item aparecer no bico.
+- **Filhotes atrás da mãe:** `follow_parent` com prioridade 3 e velocidade 1,25, acima de semente e passeio. Uma fila indiana de verdade não existe no jogo sem scripts.
+- **Pato pescador:** segunda entrada no `spawn_entity` do pato adulto: `minecraft:cod` a cada 240 a 480 s, só com `bichos:nadando` ligado.
+- **Ovos na cozinha:** as receitas de bolo e torta do jogo só aceitam `minecraft:egg`, então há cópias com o ovo de pato e com o de ganso. Qualquer ovo vira ovo cozido (3; 0,6) no fogo. A omelete (8; 0,8) leva 2 ovos cozidos e 1 cogumelo marrom.
+
 ## Decisões
 
 - **Repositório público, com o código todo nosso:**

@@ -52,6 +52,21 @@ class FaltouArquivo(Exception):
     pass
 
 
+# onde fica a ponta do bico do ganso no modelo (a raposa do jogo segura o item no locator held_item)
+BICO_DO_GANSO = [0, 21, -7]
+
+
+def _bico_do_ganso(texto):
+    """Põe na cabeça do ganso o ponto onde ele segura o item que rouba."""
+    geo = json.loads(texto)
+    for geometria in geo["minecraft:geometry"]:
+        for osso in geometria.get("bones", []):
+            if osso["name"] == "head":
+                osso.setdefault("locators", {})["held_item"] = BICO_DO_GANSO
+                return json.dumps(geo, indent=2, ensure_ascii=False)
+    raise FaltouArquivo("o modelo do ganso não tem a cabeça (osso head)")
+
+
 def _trocar_nomes(texto):
     # a propriedade de nadar tem nome em português nas nossas entidades
     texto = texto.replace("sf_nba:is_swimming", "bichos:nadando")
@@ -130,7 +145,10 @@ def importar(zip_path, destino):
         for origem, alvo in ARQUIVOS.items():
             dados = _ler(z, rp, origem)
             if origem.endswith(".json"):
-                dados = _trocar_nomes(dados.decode("utf-8-sig")).encode()
+                texto = _trocar_nomes(dados.decode("utf-8-sig"))
+                if alvo == "models/entity/ganso.geo.json":
+                    texto = _bico_do_ganso(texto)
+                dados = texto.encode()
             _gravar(destino, alvo, dados)
         _importar_sons(z, rp, destino)
 

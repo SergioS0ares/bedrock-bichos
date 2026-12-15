@@ -18,6 +18,12 @@ def _grupo(entidade, nome):
     return entidade["minecraft:entity"]["component_groups"][nome]
 
 
+def _botar(entidade, item):
+    """A entrada do spawn_entity do adulto que solta esse item."""
+    entradas = _grupo(entidade, "bichos:adulto")["minecraft:spawn_entity"]["entities"]
+    return next(e for e in entradas if e["spawn_item"] == item)
+
+
 # --- Nascimento no mundo -------------------------------------------------
 
 @pytest.mark.parametrize("ave", AVES)
@@ -47,8 +53,7 @@ def test_biomas_de_cada_um(arquivos):
 @pytest.mark.parametrize("ave", AVES)
 def test_adulto_bota_ovo_como_a_galinha(arquivos, ave):
     entidade = arquivos[f"BP/entities/{ave}.json"]
-    botar = _grupo(entidade, "bichos:adulto")["minecraft:spawn_entity"]["entities"]
-    assert botar["spawn_item"] == f"bichos:ovo_de_{ave}"
+    botar = _botar(entidade, f"bichos:ovo_de_{ave}")
     assert (botar["min_wait_time"], botar["max_wait_time"]) == (300, 600)
     assert botar["spawn_sound"] == "plop"
     assert botar["filters"] == {"test": "rider_count", "subject": "self", "operator": "==", "value": 0}
@@ -102,7 +107,7 @@ def test_filhote_cresce(arquivos, ave):
     nasceu = entidade["events"]["minecraft:entity_born"]
     assert nasceu["add"]["component_groups"] == ["bichos:filhote"]
     cresceu = entidade["events"]["minecraft:ageable_grow_up"]
-    assert cresceu["add"]["component_groups"] == ["bichos:adulto"]
+    assert cresceu["add"]["component_groups"][0] == "bichos:adulto"
     assert cresceu["remove"]["component_groups"] == ["bichos:filhote"]
 
 
@@ -174,6 +179,8 @@ def test_ganso_fica_bravo_so_quando_apanha(arquivos):
     assert "minecraft:behavior.delayed_attack" in bravo
     assert ganso["components"]["minecraft:attack"] == {"damage": 1}
     assert "minecraft:behavior.nearest_attackable_target" not in ganso["components"]
+    guarda = ganso["component_groups"]["bichos:adulto"]["minecraft:behavior.nearest_attackable_target"]
+    assert "player" not in json.dumps(guarda), "o ganso nunca vai atrás do jogador sem apanhar antes"
 
 
 def test_pato_foge_e_nao_ataca(arquivos):
@@ -255,3 +262,169 @@ def test_lang_igual_nos_dois_idiomas(arquivos):
     chaves = lambda t: [l.split("=")[0] for l in t.splitlines() if "=" in l]
     assert chaves(arquivos["RP/texts/pt_BR.lang"]) == chaves(arquivos["RP/texts/en_US.lang"])
     assert arquivos["RP/texts/languages.json"] == ["pt_BR", "en_US"]
+
+
+# --- Ganso de guarda ---------------------------------------------------------
+
+def _familias_alvo(ganso):
+    guarda = ganso["component_groups"]["bichos:adulto"]["minecraft:behavior.nearest_attackable_target"]
+    return guarda, [f["value"] for t in guarda["entity_types"] for f in t["filters"]["any_of"]]
+
+
+def test_ganso_adulto_vai_atras_de_monstro_que_chega_perto(arquivos):
+    ganso = arquivos["BP/entities/ganso.json"]["minecraft:entity"]
+    guarda, familias = _familias_alvo(ganso)
+    assert familias == ["zombie", "skeleton", "spider", "illager"]
+    assert guarda["must_see"] is True
+    assert guarda["within_radius"] == 10
+    # ao ver o monstro fica bravo, e o bravo chama os gansos de perto
+    assert ganso["components"]["minecraft:on_target_acquired"]["event"] == "bichos:ficou_bravo"
+
+
+def test_ganso_nao_mexe_com_monstro_perigoso_para_a_fazenda(arquivos):
+    _, familias = _familias_alvo(arquivos["BP/entities/ganso.json"]["minecraft:entity"])
+    for perigoso in ("creeper", "enderman", "zombie_pigman", "monster"):
+        assert perigoso not in familias
+
+
+def test_ganso_grasna_quando_ve_o_alvo(arquivos):
+    cliente = arquivos["RP/entity/ganso.json"]["minecraft:client_entity"]["description"]
+    controle = cliente["animations"]["alarme_controller"]
+    assert controle == "controller.animation.bichos.ganso.alarme"
+    assert "alarme_controller" in cliente["scripts"]["animate"]
+    estados = arquivos["RP/animation_controllers/ganso_alarme.ac.json"]["animation_controllers"][controle]["states"]
+    assert estados["quieto"]["transitions"] == [{"alerta": "q.has_target"}]
+    assert estados["alerta"]["sound_effects"] == [{"effect": "angry"}]
+    assert estados["alerta"]["transitions"] == [{"quieto": "!q.has_target"}]
+
+
+def test_pato_nao_vira_guarda(arquivos):
+    pato = arquivos["BP/entities/pato.json"]["minecraft:entity"]
+    assert "minecraft:behavior.nearest_attackable_target" not in json.dumps(pato)
+
+
+# --- Filhotes atrás da mãe ---------------------------------------------------
+
+@pytest.mark.parametrize("ave", AVES)
+def test_filhote_segue_a_mae_antes_de_qualquer_outra_coisa(arquivos, ave):
+    entidade = arquivos[f"BP/entities/{ave}.json"]["minecraft:entity"]
+    seguir = entidade["component_groups"]["bichos:filhote"]["minecraft:behavior.follow_parent"]
+    passear = entidade["components"]["minecraft:behavior.random_stroll"]["priority"]
+    semente = entidade["components"]["minecraft:behavior.tempt"]["priority"]
+    assert seguir["priority"] < min(passear, semente)
+    assert seguir["speed_multiplier"] == 1.25
+
+
+# --- Ovos nas receitas do jogo -----------------------------------------------
+
+@pytest.mark.parametrize("ave", AVES)
+def test_ovo_faz_bolo_igual_ao_de_galinha(arquivos, ave):
+    receita = arquivos[f"BP/recipes/bolo_com_ovo_de_{ave}.json"]["minecraft:recipe_shaped"]
+    assert receita["description"]["identifier"] == f"bichos:bolo_com_ovo_de_{ave}"
+    assert receita["pattern"] == ["AAA", "BEB", "CCC"]
+    assert receita["key"] == {
+        "A": {"item": "minecraft:bucket", "data": 1},
+        "B": {"item": "minecraft:sugar"},
+        "C": {"item": "minecraft:wheat"},
+        "E": {"item": f"bichos:ovo_de_{ave}"},
+    }
+    # o bolo devolve os 3 baldes vazios, como no jogo
+    assert receita["result"] == [{"item": "minecraft:cake"}, {"item": "minecraft:bucket", "count": 3, "data": 0}]
+    assert receita["unlock"]
+
+
+@pytest.mark.parametrize("ave", AVES)
+def test_ovo_faz_torta_de_abobora(arquivos, ave):
+    receita = arquivos[f"BP/recipes/torta_com_ovo_de_{ave}.json"]["minecraft:recipe_shapeless"]
+    assert sorted(i["item"] for i in receita["ingredients"]) == [
+        f"bichos:ovo_de_{ave}", "minecraft:pumpkin", "minecraft:sugar"]
+    assert receita["result"] == {"item": "minecraft:pumpkin_pie"}
+    assert receita["unlock"]
+
+
+# --- Ganso ladrão --------------------------------------------------------------
+
+def test_ganso_fica_travesso_de_vez_em_quando(arquivos):
+    """Calmo e travesso se revezam, cada um com o seu relógio: dois relógios juntos no mesmo bicho brigam."""
+    ganso = arquivos["BP/entities/ganso.json"]["minecraft:entity"]
+    relogio = ganso["component_groups"]["bichos:calmo"]["minecraft:timer"]
+    assert relogio["looping"] is False
+    assert relogio["time"] == [180, 420]
+    assert relogio["time_down_event"] == {"event": "bichos:ficou_travesso", "target": "self"}
+    assert ganso["events"]["bichos:ficou_travesso"] == {
+        "add": {"component_groups": ["bichos:travesso"]}, "remove": {"component_groups": ["bichos:calmo"]}}
+    assert ganso["events"]["bichos:sossegou"] == {
+        "add": {"component_groups": ["bichos:calmo"]}, "remove": {"component_groups": ["bichos:travesso"]}}
+    # o adulto começa calmo, tanto o que nasce no mundo quanto o filhote que cresce
+    assert "bichos:calmo" in ganso["events"]["bichos:nasce_adulto"]["add"]["component_groups"]
+    assert "bichos:calmo" in ganso["events"]["minecraft:ageable_grow_up"]["add"]["component_groups"]
+    assert "minecraft:timer" not in ganso["component_groups"]["bichos:adulto"]
+
+
+def test_ganso_travesso_pega_item_e_foge_do_jogador(arquivos):
+    travesso = arquivos["BP/entities/ganso.json"]["minecraft:entity"]["component_groups"]["bichos:travesso"]
+    assert travesso["minecraft:behavior.pickup_items"]["max_dist"] == 6
+    fugir = travesso["minecraft:behavior.avoid_mob_type"]["entity_types"]
+    assert fugir[0]["filters"] == {"test": "is_family", "subject": "other", "value": "player"}
+    assert travesso["minecraft:timer"] == {
+        "looping": False, "time": 25, "time_down_event": {"event": "bichos:sossegou", "target": "self"}}
+
+
+def test_ganso_troca_o_que_roubou_por_semente_e_solta_ao_morrer(arquivos):
+    comp = arquivos["BP/entities/ganso.json"]["minecraft:entity"]["components"]
+    dividir = comp["minecraft:shareables"]
+    assert dividir["all_items"] is True and dividir["all_items_max_amount"] == 1
+    # semente tem prioridade 0 (a maior): jogada perto dele, ele larga o que roubou para pegar
+    assert {i["item"] for i in dividir["items"] if i["priority"] == 0} == {f"minecraft:{s}" for s in c.SEMENTES}
+    assert comp["minecraft:equipment"]["slot_drop_chance"] == [{"slot": "slot.weapon.mainhand", "drop_chance": 1.0}]
+
+
+def test_pato_nao_rouba(arquivos):
+    assert "pickup_items" not in json.dumps(arquivos["BP/entities/pato.json"])
+
+
+# --- Ovo cozido e omelete ------------------------------------------------------
+
+@pytest.mark.parametrize("ovo", ["minecraft:egg", "bichos:ovo_de_pato", "bichos:ovo_de_ganso"])
+def test_qualquer_ovo_cozinha(arquivos, ovo):
+    receitas = [r["minecraft:recipe_furnace"] for k, r in arquivos.items()
+                if k.startswith("BP/recipes/") and "minecraft:recipe_furnace" in r]
+    receita = next(r for r in receitas if r["input"] == ovo)
+    assert receita["output"] == "bichos:ovo_cozido"
+    assert receita["tags"] == ["furnace", "smoker", "campfire", "soul_campfire"]
+
+
+@pytest.mark.parametrize("item, fome, saturacao", [("ovo_cozido", 3, 0.6), ("omelete", 8, 0.8)])
+def test_comida_de_ovo(arquivos, item, fome, saturacao):
+    comp = arquivos[f"BP/items/{item}.json"]["minecraft:item"]["components"]
+    assert comp["minecraft:food"] == {"nutrition": fome, "saturation_modifier": saturacao}
+    assert comp["minecraft:use_animation"] == "eat"
+    assert "minecraft:is_meat" not in comp["minecraft:tags"]["tags"]
+
+
+def test_omelete_leva_dois_ovos_cozidos_e_cogumelo(arquivos):
+    receita = arquivos["BP/recipes/omelete.json"]["minecraft:recipe_shapeless"]
+    assert sorted((i["item"], i.get("count", 1)) for i in receita["ingredients"]) == [
+        ("bichos:ovo_cozido", 2), ("minecraft:brown_mushroom", 1)]
+    assert receita["result"] == {"item": "bichos:omelete", "count": 1}
+
+
+def test_nomes_dos_pratos_de_ovo(arquivos):
+    lang = arquivos["RP/texts/pt_BR.lang"].splitlines()
+    assert "item.bichos:ovo_cozido.name=Ovo cozido" in lang
+    assert "item.bichos:omelete.name=Omelete" in lang
+
+
+# --- Pato pescador -------------------------------------------------------------
+
+def test_pato_na_agua_pesca_peixe_de_vez_em_quando(arquivos):
+    pato = arquivos["BP/entities/pato.json"]
+    peixe = _botar(pato, "minecraft:cod")
+    assert (peixe["min_wait_time"], peixe["max_wait_time"]) == (240, 480)
+    assert peixe["spawn_sound"] == "splash"
+    assert {"test": "bool_property", "domain": "bichos:nadando", "value": True} in peixe["filters"]["all_of"]
+
+
+def test_ganso_nao_pesca(arquivos):
+    entradas = _grupo(arquivos["BP/entities/ganso.json"], "bichos:adulto")["minecraft:spawn_entity"]["entities"]
+    assert [e["spawn_item"] for e in entradas] == ["bichos:ovo_de_ganso"]

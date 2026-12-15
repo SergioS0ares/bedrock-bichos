@@ -9,6 +9,7 @@ import pytest
 from bichos import conteudo, importar
 
 PREFIXO = "§6Naturalist 3.0 §2Resources§r RP/"
+RECURSOS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "recursos", "RP")
 
 
 def _json(dados):
@@ -24,6 +25,11 @@ def _zip_falso(caminho):
         else:
             arquivos[origem] = _json({"x": "geometry.sf_nba.duck", "y": "q.property('sf_nba:is_swimming')",
                                       "z": "textures/sf/nba/entity/duck/duck"})
+    # a cabeça do ganso como no modelo do Naturalist: pescoço, bico e o ponto da guia
+    arquivos["models/entity/goose.geo.json"] = _json({"format_version": "1.12.0", "minecraft:geometry": [{
+        "description": {"identifier": "geometry.sf_nba.goose"},
+        "bones": [{"name": "body", "pivot": [0, 10, 3]},
+                  {"name": "head", "parent": "body", "pivot": [0, 14, -2], "locators": {"lead": [0, 15, -2]}}]}]})
     arquivos["sounds.json"] = _json({"entity_sounds": {"entities": {
         "sf_nba:duck": {"events": {"ambient": "sf_nba.duck.idle",
                                    "hurt.baby": {"sound": "sf_nba.duckling_gosling.hurt", "pitch": 1.0}}},
@@ -81,6 +87,8 @@ def test_toda_textura_que_o_conteudo_usa_e_importada(vendor):
         caminhos += arquivos[f"RP/entity/{ave}.json"]["minecraft:client_entity"]["description"]["textures"].values()
         caminhos.append(arquivos[f"RP/entity/ovo_de_{ave}.json"]["minecraft:client_entity"]["description"]["textures"]["default"])
     for caminho in caminhos:
+        if os.path.isfile(os.path.join(RECURSOS, f"{caminho}.png")):
+            continue  # ícone nosso, não vem do Naturalist
         assert (vendor / "RP" / f"{caminho}.png").is_file(), caminho
 
 
@@ -141,6 +149,31 @@ def test_com_o_zip_de_verdade(tmp_path):
     for nome in os.listdir(tmp_path / "RP/animation_controllers"):
         dados = json.loads((tmp_path / "RP/animation_controllers" / nome).read_text(encoding="utf-8"))
         controles.update(dados["animation_controllers"])
+    nossos = {i for k, v in conteudo.arquivos().items() if k.startswith("RP/animation_controllers/")
+              for i in v["animation_controllers"]}
     for ave in conteudo.AVES:
         for identificador in conteudo.ANIMACOES[ave].values():
+            if identificador in nossos:
+                continue
             assert identificador in animacoes or identificador in controles, identificador
+
+
+def test_ganso_ganha_um_ponto_no_bico_para_segurar_o_que_rouba(vendor):
+    """A raposa do jogo segura o item no locator held_item da cabeça; o modelo do ganso não tinha um."""
+    geo = json.loads((vendor / "RP/models/entity/ganso.geo.json").read_text(encoding="utf-8"))
+    cabeca = next(b for b in geo["minecraft:geometry"][0]["bones"] if b["name"] == "head")
+    assert cabeca["locators"] == {"lead": [0, 15, -2], "held_item": [0, 21, -7]}
+    assert geo["minecraft:geometry"][0]["description"]["identifier"] == "geometry.bichos.goose"
+
+
+def test_falta_a_cabeca_do_ganso(tmp_path):
+    origem = tmp_path / "n.zip"
+    _zip_falso(origem)
+    with zipfile.ZipFile(origem) as z:
+        itens = {n: z.read(n) for n in z.namelist()}
+    itens[PREFIXO + "models/entity/goose.geo.json"] = _json({"minecraft:geometry": [{"bones": []}]})
+    with zipfile.ZipFile(origem, "w") as z:
+        for n, d in itens.items():
+            z.writestr(n, d)
+    with pytest.raises(importar.FaltouArquivo, match="cabeça"):
+        importar.importar(str(origem), str(tmp_path / "vendor"))

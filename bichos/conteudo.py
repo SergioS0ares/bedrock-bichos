@@ -34,6 +34,12 @@ AVES = {
 }
 
 FRANGANTO = (16, 1.2)  # a saturação da cenoura dourada, a mais alta do jogo
+OVO_COZIDO = (3, 0.6)
+OMELETE = (8, 0.8)
+
+# monstros que o ganso adulto enfrenta; creeper, enderman e piglin zumbi ficam de fora
+# porque mexer com eles estraga a fazenda
+GUARDA_CONTRA = ["zombie", "skeleton", "spider", "illager"]
 
 PASTA_TEXTURAS = "textures/bichos"
 FORMATO_ITEM = "1.21.90"
@@ -85,6 +91,29 @@ def _componentes_comuns(ave, a):
     }
 
 
+def _o_que_o_adulto_solta(ave):
+    sem_ninguem_montado = {"test": "rider_count", "subject": "self", "operator": "==", "value": 0}
+    entradas = [{
+        "min_wait_time": 300,
+        "max_wait_time": 600,
+        "spawn_sound": "plop",
+        "spawn_item": f"bichos:ovo_de_{ave}",
+        "filters": sem_ninguem_montado,
+    }]
+    if ave == "pato":
+        # pato pescador: nadando, de vez em quando mergulha e traz um peixe
+        entradas.append({
+            "min_wait_time": 240,
+            "max_wait_time": 480,
+            "spawn_sound": "splash",
+            "spawn_item": "minecraft:cod",
+            "filters": {"all_of": [
+                sem_ninguem_montado,
+                {"test": "bool_property", "domain": "bichos:nadando", "value": True}]},
+        })
+    return entradas
+
+
 def _grupos(ave):
     return {
         "bichos:filhote": {
@@ -95,7 +124,8 @@ def _grupos(ave):
                 "feed_items": SEMENTES,
                 "grow_up": {"event": "minecraft:ageable_grow_up", "target": "self"},
             },
-            "minecraft:behavior.follow_parent": {"priority": 5, "speed_multiplier": 1.1},
+            # gruda na mãe: segue ela antes de ir atrás de semente ou passear, na terra e na água
+            "minecraft:behavior.follow_parent": {"priority": 3, "speed_multiplier": 1.25},
         },
         "bichos:adulto": {
             "minecraft:experience_reward": {
@@ -113,13 +143,7 @@ def _grupos(ave):
                     "breed_event": {"event": "minecraft:entity_born", "target": "baby"},
                 },
             },
-            "minecraft:spawn_entity": {"entities": {
-                "min_wait_time": 300,
-                "max_wait_time": 600,
-                "spawn_sound": "plop",
-                "spawn_item": f"bichos:ovo_de_{ave}",
-                "filters": {"test": "rider_count", "subject": "self", "operator": "==", "value": 0},
-            }},
+            "minecraft:spawn_entity": {"entities": _o_que_o_adulto_solta(ave)},
         },
         "bichos:na_agua": {
             # boia na água em vez de afundar
@@ -164,6 +188,52 @@ def _eventos(ave, a):
     return eventos
 
 
+def _ganso_de_guarda(grupos):
+    """O ganso adulto vê um monstro perto e vai para cima; o bravo chama os gansos de perto."""
+    grupos["bichos:adulto"]["minecraft:behavior.nearest_attackable_target"] = {
+        "priority": 3,
+        "must_see": True,
+        "within_radius": 10,
+        "reselect_targets": True,
+        "entity_types": [{
+            "filters": {"any_of": [
+                {"test": "is_family", "subject": "other", "value": f} for f in GUARDA_CONTRA]},
+            "max_dist": 10,
+        }],
+    }
+
+
+def _ganso_ladrao(componentes, grupos):
+    """De vez em quando o ganso fica travesso por uns segundos: pega o que achar no chão e
+    foge do jogador. Jogando semente perto, ele larga o que roubou para pegar a semente."""
+    componentes["minecraft:shareables"] = {
+        "all_items": True,
+        "all_items_max_amount": 1,
+        "items": [{"item": f"minecraft:{s}", "max_amount": 1, "priority": 0} for s in SEMENTES],
+    }
+    # o que ele segura cai quando morre, como a raposa
+    componentes["minecraft:equipment"] = {
+        "slot_drop_chance": [{"slot": "slot.weapon.mainhand", "drop_chance": 1.0}]}
+    grupos["bichos:calmo"] = {
+        "minecraft:timer": {
+            "looping": False, "time": [180, 420], "randomInterval": True,
+            "time_down_event": {"event": "bichos:ficou_travesso", "target": "self"}},
+    }
+    grupos["bichos:travesso"] = {
+        "minecraft:behavior.pickup_items": {
+            "priority": 2, "max_dist": 6, "goal_radius": 2, "speed_multiplier": 1.2},
+        "minecraft:behavior.avoid_mob_type": {
+            "priority": 3,
+            "entity_types": [{
+                "filters": {"test": "is_family", "subject": "other", "value": "player"},
+                "max_dist": 8, "walk_speed_multiplier": 1.3, "sprint_speed_multiplier": 1.6}],
+        },
+        "minecraft:timer": {
+            "looping": False, "time": 25,
+            "time_down_event": {"event": "bichos:sossegou", "target": "self"}},
+    }
+
+
 def entidade(ave):
     a = AVES[ave]
     propriedades = {"bichos:nadando": {"type": "bool", "default": False, "client_sync": True}}
@@ -177,6 +247,8 @@ def entidade(ave):
         componentes["minecraft:attack"] = {"damage": 1}
         componentes["minecraft:behavior.hurt_by_target"] = {"priority": 1}
         componentes["minecraft:on_target_acquired"] = {"event": "bichos:ficou_bravo", "target": "self"}
+        _ganso_de_guarda(grupos)
+        _ganso_ladrao(componentes, grupos)
         grupos["bichos:bravo"] = {
             "minecraft:angry": {
                 "duration": 20, "duration_delta": 12,
@@ -194,6 +266,12 @@ def entidade(ave):
         eventos = _eventos(ave, a)
         eventos["bichos:ficou_bravo"] = {"add": {"component_groups": ["bichos:bravo"]}}
         eventos["bichos:acalmou"] = {"remove": {"component_groups": ["bichos:bravo"]}}
+        eventos["bichos:ficou_travesso"] = {
+            "add": {"component_groups": ["bichos:travesso"]}, "remove": {"component_groups": ["bichos:calmo"]}}
+        eventos["bichos:sossegou"] = {
+            "add": {"component_groups": ["bichos:calmo"]}, "remove": {"component_groups": ["bichos:travesso"]}}
+        eventos["bichos:nasce_adulto"]["add"]["component_groups"].append("bichos:calmo")
+        eventos["minecraft:ageable_grow_up"]["add"]["component_groups"].append("bichos:calmo")
     else:
         componentes["minecraft:behavior.panic"] = {"priority": 1, "speed_multiplier": 1.5}
         eventos = _eventos(ave, a)
@@ -303,8 +381,9 @@ def _item(chave, nome, componentes, categoria):
     }
 
 
-def _comida(fome, saturacao, assado):
-    tags = ["minecraft:is_food", "minecraft:is_meat"] + (["minecraft:is_cooked"] if assado else [])
+def _comida(fome, saturacao, assado, carne=True):
+    tags = ["minecraft:is_food"] + (["minecraft:is_meat"] if carne else []) + \
+        (["minecraft:is_cooked"] if assado else [])
     return {
         "minecraft:food": {"nutrition": fome, "saturation_modifier": saturacao},
         "minecraft:use_animation": "eat",
@@ -331,21 +410,75 @@ def itens():
             "minecraft:projectile": {"projectile_entity": f"bichos:ovo_de_{ave}", "minimum_critical_power": 1.25},
         }, OVOS)
     saida["franganto"] = _item("franganto", "Franganto", _comida(*FRANGANTO, True), COMIDA)
+    saida["ovo_cozido"] = _item("ovo_cozido", "Ovo cozido", _comida(*OVO_COZIDO, True, carne=False), COMIDA)
+    saida["omelete"] = _item("omelete", "Omelete", _comida(*OMELETE, True, carne=False), COMIDA)
     return saida
+
+
+FOGO = ["furnace", "smoker", "campfire", "soul_campfire"]
+
+
+def _no_fogo(chave, entrada, saida):
+    return {
+        "format_version": "1.12",
+        "minecraft:recipe_furnace": {
+            "description": {"identifier": f"bichos:{chave}"},
+            "tags": FOGO,
+            "input": entrada,
+            "output": saida,
+        },
+    }
+
+
+def _receitas_com_ovo(ave):
+    """O bolo e a torta do jogo só aceitam ovo de galinha: estas são as mesmas com o nosso ovo."""
+    ovo = f"bichos:ovo_de_{ave}"
+    bolo = {
+        "format_version": "1.21.0",
+        "minecraft:recipe_shaped": {
+            "description": {"identifier": f"bichos:bolo_com_ovo_de_{ave}"},
+            "tags": ["crafting_table"],
+            "unlock": {"context": "AlwaysUnlocked"},
+            "pattern": ["AAA", "BEB", "CCC"],
+            "key": {
+                "A": {"item": "minecraft:bucket", "data": 1},
+                "B": {"item": "minecraft:sugar"},
+                "C": {"item": "minecraft:wheat"},
+                "E": {"item": ovo},
+            },
+            "result": [{"item": "minecraft:cake"}, {"item": "minecraft:bucket", "count": 3, "data": 0}],
+        },
+    }
+    torta = {
+        "format_version": "1.21.0",
+        "minecraft:recipe_shapeless": {
+            "description": {"identifier": f"bichos:torta_com_ovo_de_{ave}"},
+            "tags": ["crafting_table"],
+            "unlock": {"context": "AlwaysUnlocked"},
+            "ingredients": [{"item": "minecraft:pumpkin"}, {"item": "minecraft:sugar"}, {"item": ovo}],
+            "result": {"item": "minecraft:pumpkin_pie"},
+        },
+    }
+    return bolo, torta
 
 
 def receitas():
     saida = {}
     for ave in AVES:
-        saida[f"{ave}_assado"] = {
-            "format_version": "1.12",
-            "minecraft:recipe_furnace": {
-                "description": {"identifier": f"bichos:{ave}_assado"},
-                "tags": ["furnace", "smoker", "campfire", "soul_campfire"],
-                "input": f"bichos:{ave}_cru",
-                "output": f"bichos:{ave}_assado",
-            },
-        }
+        saida[f"{ave}_assado"] = _no_fogo(f"{ave}_assado", f"bichos:{ave}_cru", f"bichos:{ave}_assado")
+        saida[f"bolo_com_ovo_de_{ave}"], saida[f"torta_com_ovo_de_{ave}"] = _receitas_com_ovo(ave)
+        saida[f"ovo_cozido_de_{ave}"] = _no_fogo(f"ovo_cozido_de_{ave}", f"bichos:ovo_de_{ave}", "bichos:ovo_cozido")
+    saida["ovo_cozido_de_galinha"] = _no_fogo("ovo_cozido_de_galinha", "minecraft:egg", "bichos:ovo_cozido")
+    saida["omelete"] = {
+        "format_version": "1.21.0",
+        "minecraft:recipe_shapeless": {
+            "description": {"identifier": "bichos:omelete"},
+            "tags": ["crafting_table"],
+            "unlock": {"context": "AlwaysUnlocked"},
+            "ingredients": [{"item": "bichos:ovo_cozido", "count": 2}, {"item": "minecraft:brown_mushroom"}],
+            "result": {"item": "bichos:omelete", "count": 1},
+        },
+    }
     saida["franganto"] = {
         "format_version": "1.21.0",
         "minecraft:recipe_shapeless": {
@@ -415,6 +548,7 @@ ANIMACOES = {
         "swim": "animation.bichos.goose.swim",
         "run": "animation.bichos.goose.run",
         "sit": "animation.bichos.goose.sit",
+        "alarme_controller": "controller.animation.bichos.ganso.alarme",
     },
 }
 
@@ -430,9 +564,23 @@ SCRIPTS = {
                        "v.running_lower_boundary = 0.558;",
                        # o ritmo da animação de andar acompanha a velocidade
                        "v.anim_speed_multiplier = 5.53125;", "v.anim_speed_movement_max = 0.55;"],
-        "animate": ["general_controller", "attack_controller"],
+        "animate": ["general_controller", "attack_controller", "alarme_controller"],
     },
 }
+
+
+def controle_do_alarme():
+    """O ganso grasna alto quando escolhe um alvo: um monstro que chegou perto ou quem bateu nele."""
+    return {
+        "format_version": "1.10.0",
+        "animation_controllers": {"controller.animation.bichos.ganso.alarme": {
+            "initial_state": "quieto",
+            "states": {
+                "quieto": {"transitions": [{"alerta": "q.has_target"}]},
+                "alerta": {"sound_effects": [{"effect": "angry"}], "transitions": [{"quieto": "!q.has_target"}]},
+            },
+        }},
+    }
 
 
 def entidade_do_cliente(ave):
@@ -491,7 +639,7 @@ def entidade_do_cliente_do_ovo(ave):
 
 
 ICONES = [f"{ave}_{x}" for ave in AVES for x in ("cru", "assado")] + \
-         [f"ovo_de_{ave}" for ave in AVES] + [f"ovo_gerador_{ave}" for ave in AVES] + ["franganto"]
+         [f"ovo_de_{ave}" for ave in AVES] + [f"ovo_gerador_{ave}" for ave in AVES] + ["franganto", "ovo_cozido", "omelete"]
 
 
 def atlas_de_itens():
@@ -520,7 +668,7 @@ def _ingles(chave):
     traducao = {
         "pato_cru": "Raw Duck", "pato_assado": "Cooked Duck", "ovo_de_pato": "Duck Egg",
         "ganso_cru": "Raw Goose", "ganso_assado": "Cooked Goose", "ovo_de_ganso": "Goose Egg",
-        "franganto": "Franganto",
+        "franganto": "Franganto", "ovo_cozido": "Boiled Egg", "omelete": "Omelette",
     }
     return traducao[chave]
 
@@ -540,6 +688,7 @@ def arquivos():
         saida[f"BP/items/{chave}.json"] = item
     for chave, receita in receitas().items():
         saida[f"BP/recipes/{chave}.json"] = receita
+    saida["RP/animation_controllers/ganso_alarme.ac.json"] = controle_do_alarme()
     saida["RP/textures/item_texture.json"] = atlas_de_itens()
     saida["RP/texts/pt_BR.lang"] = _nomes("pt_BR")
     saida["RP/texts/en_US.lang"] = _nomes("en_US")

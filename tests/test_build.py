@@ -137,3 +137,12 @@ def test_empacota_bp_e_rp(tmp_path, vendor):
     assert "BP/manifest.json" in nomes and "RP/manifest.json" in nomes
     assert "BP/recipes/franganto.json" in nomes
     assert all(n.startswith(("BP/", "RP/")) and "\\" not in n for n in nomes)
+
+
+def test_texturas_que_nos_desenhamos_entram_no_addon(tmp_path, vendor):
+    """Ovo cozido e omelete não existem no Naturalist: os ícones são nossos e ficam em recursos/."""
+    dist = tmp_path / "dist"
+    build.montar(str(dist), str(vendor), [1, 0, 0])
+    for icone in ("ovo_cozido", "omelete"):
+        png = dist / f"RP/textures/bichos/items/{icone}.png"
+        assert png.read_bytes().startswith(b"\x89PNG"), icone

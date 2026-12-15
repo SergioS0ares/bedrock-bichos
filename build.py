@@ -1,7 +1,8 @@
 """Gera o addon: python build.py  ->  Bichos.mcaddon
 
 1. Se vendor/ não existe, importa o visual e os sons do zip do Naturalist em fontes/.
-2. Monta dist/BP e dist/RP com o nosso conteúdo (bichos/conteudo.py) e o vendor/.
+2. Monta dist/BP e dist/RP com o nosso conteúdo (bichos/conteudo.py), os nossos ícones
+   (recursos/) e o vendor/.
 3. Confere que toda textura, modelo, animação e som citado existe.
 4. Empacota tudo em Bichos.mcaddon.
 """
@@ -19,6 +20,8 @@ from bichos import conteudo, importar
 RAIZ = os.path.dirname(os.path.abspath(__file__))
 DIST = os.path.join(RAIZ, "dist")
 SAIDA = os.path.join(RAIZ, "Bichos.mcaddon")
+# o que é nosso e não é JSON gerado (os ícones do ovo cozido e da omelete); vai para o git
+RECURSOS = os.path.join(RAIZ, "recursos")
 
 # IDs fixos: o mundo reconhece cada build como atualização do mesmo pack.
 UUIDS = {
@@ -68,6 +71,7 @@ def montar(dist, vendor, versao):
     if os.path.isdir(dist):
         shutil.rmtree(dist)
     shutil.copytree(os.path.join(vendor, "RP"), os.path.join(dist, "RP"))
+    shutil.copytree(os.path.join(RECURSOS, "RP"), os.path.join(dist, "RP"), dirs_exist_ok=True)
     for caminho, dados in conteudo.arquivos().items():
         _gravar(os.path.join(dist, *caminho.split("/")), dados)
     bp, rp = _manifests(versao)
