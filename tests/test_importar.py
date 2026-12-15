@@ -5,6 +5,7 @@ import os
 import zipfile
 
 import pytest
+from PIL import Image
 
 from bichos import conteudo, importar
 
@@ -16,11 +17,32 @@ def _json(dados):
     return json.dumps(dados).encode()
 
 
+def _pele(*pintados):
+    """Uma pele 64x64 transparente, como png, com os pontos dados pintados."""
+    img = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
+    for ponto in pintados:
+        img.putpixel(ponto, (90, 60, 30, 255))
+    saida = io.BytesIO()
+    img.save(saida, "PNG")
+    return saida.getvalue()
+
+
+def _trocar_no_zip(caminho, nome, dados):
+    with zipfile.ZipFile(caminho) as z:
+        itens = {n: z.read(n) for n in z.namelist()}
+    itens[PREFIXO + nome] = dados
+    with zipfile.ZipFile(caminho, "w") as z:
+        for n, d in itens.items():
+            z.writestr(n, d)
+
+
 def _zip_falso(caminho):
     """Um Naturalist em miniatura, com a mesma estrutura de pastas e nomes."""
     arquivos = {}
-    for origem in importar.ARQUIVOS:
-        if origem.endswith(".png"):
+    for n, origem in enumerate(importar.ARQUIVOS):
+        if "/entity/" in origem and origem.endswith(".png"):
+            arquivos[origem] = _pele((0, n))  # cada pele com um ponto num lugar, para saber qual é qual
+        elif origem.endswith(".png"):
             arquivos[origem] = b"\x89PNG falso " + origem.encode()
         else:
             arquivos[origem] = _json({"x": "geometry.sf_nba.duck", "y": "q.property('sf_nba:is_swimming')",
@@ -33,6 +55,12 @@ def _zip_falso(caminho):
         "description": {"identifier": "geometry.sf_nba.goose"},
         "bones": [{"name": "body", "pivot": [0, 10, 3]},
                   {"name": "head", "parent": "body", "pivot": [0, 14, -2], "locators": {"lead": [0, 15, -2]}}]}]})
+    # o pato: a cabeça do adulto vai até 16 e a do filhote até 15
+    arquivos["models/entity/duck.geo.json"] = _json({"format_version": "1.12.0", "minecraft:geometry": [{
+        "description": {"identifier": "geometry.sf_nba.duck"},
+        "bones": [{"name": "body", "pivot": [0, 8, 0]},
+                  {"name": "head", "parent": "body", "pivot": [0, 10, -2.5], "cubes": [
+                      {"origin": [-2, 10, -4], "size": [4, 6, 3], "uv": [15, 14]}]}]}]})
     arquivos["sounds.json"] = _json({"entity_sounds": {"entities": {
         "sf_nba:duck": {"events": {"ambient": "sf_nba.duck.idle",
                                    "hurt.baby": {"sound": "sf_nba.duckling_gosling.hurt", "pitch": 1.0}}},
@@ -71,15 +99,17 @@ def _ler(vendor, caminho):
 
 
 def test_copia_o_modelo_trocando_o_namespace(vendor):
-    texto = _ler(vendor, "RP/models/entity/pato.geo.json").decode()
+    geo = _ler(vendor, "RP/models/entity/pato.geo.json").decode()
+    assert "geometry.bichos.duck" in geo and "sf_nba" not in geo
+    texto = _ler(vendor, "RP/animations/pato.animation.json").decode()
     assert "sf_nba" not in texto and "sf/nba" not in texto
     assert json.loads(texto) == {"x": "geometry.bichos.duck", "y": "q.property('bichos:nadando')",
                                  "z": "textures/bichos/entity/duck/duck"}
 
 
 def test_renomeia_as_texturas_para_os_caminhos_do_conteudo(vendor):
-    assert _ler(vendor, "RP/textures/bichos/entity/ganso/canadense.png").startswith(b"\x89PNG")
-    assert b"goose/canadian.png" in _ler(vendor, "RP/textures/bichos/entity/ganso/canadense.png")
+    canadense = list(importar.ARQUIVOS).index("textures/sf/nba/entity/goose/canadian.png")
+    assert _pintado(vendor, "ganso/canadense.png", 0, canadense, 1, 1) == [(90, 60, 30, 255)]
     assert b"items/gooseducken.png" in _ler(vendor, "RP/textures/bichos/items/franganto.png")
 
 
@@ -123,7 +153,8 @@ def test_nao_importa_comportamento_do_naturalist(vendor):
 def test_zip_sem_um_arquivo_avisa_qual_falta(tmp_path):
     origem = tmp_path / "quebrado.zip"
     with zipfile.ZipFile(origem, "w") as z:
-        z.writestr(PREFIXO + "models/entity/duck.geo.json", b"{}")
+        z.writestr(PREFIXO + "models/entity/duck.geo.json",
+                   _json({"minecraft:geometry": [{"bones": [{"name": "head"}]}]}))
     with pytest.raises(importar.FaltouArquivo, match="goose.geo.json"):
         importar.importar(str(origem), str(tmp_path / "vendor"))
 
@@ -199,4 +230,60 @@ def test_controle_do_pato_sem_sentar_avisa(tmp_path):
         for nome, dados in itens.items():
             z.writestr(nome, dados)
     with pytest.raises(importar.FaltouArquivo, match="sentar"):
+        importar.importar(str(caminho), str(tmp_path / "vendor"))
+
+
+def _ossos(vendor, ave):
+    geo = json.loads((vendor / f"RP/models/entity/{ave}.geo.json").read_text(encoding="utf-8"))
+    return {o["name"]: o for o in geo["minecraft:geometry"][0]["bones"]}
+
+
+def test_pato_ganha_a_cartola_presa_na_cabeca(vendor):
+    """Presa na cabeça, ela mexe junto. O filhote tem a cabeça 1 ponto mais baixa."""
+    ossos = _ossos(vendor, "pato")
+    for nome, topo in (("cartola", 16), ("cartola_filhote", 15)):
+        aba, copa = ossos[nome]["cubes"]
+        assert ossos[nome]["parent"] == "head"
+        assert aba["origin"][1] == topo  # encostada no topo da cabeça
+        assert copa["origin"][1] == topo + aba["size"][1]
+    assert "cartola" not in _ossos(vendor, "ganso")
+
+
+def _pintado(vendor, textura, x, y, largura, altura):
+    img = Image.open(vendor / "RP/textures/bichos/entity" / textura).convert("RGBA")
+    return [img.getpixel((i, j)) for j in range(y, y + altura) for i in range(x, x + largura)]
+
+
+@pytest.mark.parametrize("textura", ["pato/pato.png", "ganso/branco.png", "ganso/canadense.png"])
+def test_gravata_vermelha_pintada_onde_o_modelo_a_tem(vendor, textura):
+    """A gravata do modelo usa o ponto 47,8 da pele: frente e verso, 6x3 cada."""
+    cores = [c for c in _pintado(vendor, textura, 47, 8, 12, 3) if c[3]]
+    assert cores
+    assert all(r > 2 * g and r > 2 * b for r, g, b, _ in cores)
+
+
+@pytest.mark.parametrize("textura", ["pato/pato.png", "pato/filhote.png"])
+def test_cartola_pintada_no_adulto_e_no_filhote(vendor, textura):
+    ossos = _ossos(vendor, "pato")
+    for cubo in ossos["cartola"]["cubes"]:
+        (u, v), (w, h, d) = cubo["uv"], cubo["size"]
+        lados = _pintado(vendor, textura, u, v + d, 2 * (w + d), h)
+        topo = _pintado(vendor, textura, u + d, v, 2 * w, d)
+        assert all(c[3] == 255 for c in lados + topo)
+
+
+def test_pintar_por_cima_de_um_desenho_avisa(tmp_path):
+    """Se o Naturalist mudar a pele e usar aquele canto, é melhor parar do que estragar o bicho."""
+    caminho = tmp_path / "naturalist.zip"
+    _zip_falso(caminho)
+    _trocar_no_zip(caminho, "textures/sf/nba/entity/goose/white.png", _pele((48, 9)))
+    with pytest.raises(importar.FaltouArquivo, match="branco.png"):
+        importar.importar(str(caminho), str(tmp_path / "vendor"))
+
+
+def test_pato_sem_cabeca_avisa(tmp_path):
+    caminho = tmp_path / "naturalist.zip"
+    _zip_falso(caminho)
+    _trocar_no_zip(caminho, "models/entity/duck.geo.json", _json({"minecraft:geometry": [{"bones": [{"name": "body"}]}]}))
+    with pytest.raises(importar.FaltouArquivo, match="cabeça"):
         importar.importar(str(caminho), str(tmp_path / "vendor"))

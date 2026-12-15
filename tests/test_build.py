@@ -21,7 +21,8 @@ def vendor(tmp_path):
     rp = destino / "RP"
     for ave, a in conteudo.AVES.items():
         (rp / f"models/entity/{ave}.geo.json").write_text(json.dumps({"minecraft:geometry": [
-            {"description": {"identifier": f"geometry.bichos.{a['original']}"}}]}))
+            {"description": {"identifier": f"geometry.bichos.{a['original']}"},
+             "bones": [{"name": n} for n in ("head", "bowtie", "cartola", "cartola_filhote")]}]}))
         (rp / f"animations/{ave}.animation.json").write_text(json.dumps({"animations": {
             i: {} for i in conteudo.ANIMACOES[ave].values() if i.startswith("animation.")}}))
         (rp / f"animation_controllers/{ave}.ac.json").write_text(json.dumps({"animation_controllers": {
@@ -68,6 +69,15 @@ def test_conferencia_acha_textura_que_falta(tmp_path, vendor):
     dist = tmp_path / "dist"
     build.montar(str(dist), str(vendor), [1, 0, 0])
     assert build.problemas(str(dist)) == ["textura textures/bichos/entity/ganso/branco não existe (RP/entity/ganso.json)"]
+
+
+def test_conferencia_acha_peca_que_o_modelo_nao_tem(tmp_path, vendor):
+    """vendor/ antigo, importado antes da cartola existir: sem o aviso ela só não apareceria."""
+    (vendor / "RP/models/entity/pato.geo.json").write_text(json.dumps({"minecraft:geometry": [
+        {"description": {"identifier": "geometry.bichos.duck"}, "bones": [{"name": "bowtie"}, {"name": "cartola"}]}]}))
+    dist = tmp_path / "dist"
+    build.montar(str(dist), str(vendor), [1, 0, 0])
+    assert build.problemas(str(dist)) == ["peça cartola_filhote não existe no modelo (RP/entity/pato.json)"]
 
 
 def test_conferencia_acha_animacao_e_som_que_faltam(tmp_path, vendor):

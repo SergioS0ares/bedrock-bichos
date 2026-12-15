@@ -120,6 +120,10 @@ def problemas(dist):
                     if ".bichos." in a and a not in animacoes]
         achados += [f"controle de render {r} não existe ({nome})" for r in d.get("render_controllers", [])
                     if ".bichos." in r and r not in controles]
+        ossos = {o["name"] for g in d.get("geometry", {}).values() for o in geometrias.get(g, {}).get("bones", [])}
+        pecas = [p for r in d.get("render_controllers", []) for v in controles.get(r, {}).get("part_visibility", [])
+                 for p in v if p != "*"]
+        achados += [f"peça {p} não existe no modelo ({nome})" for p in pecas if p not in ossos]
         achados += [f"som {s} não existe ({nome})" for s in d.get("sound_effects", {}).values() if s not in sons]
         # variável lida nas animações e nunca atribuída vale 0 (o ganso andaria parado)
         texto = json.dumps([d.get("scripts", {})] + [animacoes.get(a, {}) for a in d.get("animations", {}).values()])

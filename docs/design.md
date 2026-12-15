@@ -53,7 +53,7 @@ O dono quer o ganso e o pato do Naturalist 3.0 sem o resto do mod, que é bichad
 - **Dormir à noite:** o mesmo sensor, com a propriedade `bichos:noite` como trava, põe à noite e tira de dia o grupo `bichos:dormindo`. O grupo tem o `behavior.nap` da raposa, só no chão e fora da água. Pato, ganso e jogador agachado não acordam ninguém. O ganso usa a animação `sleep` do Naturalist, que já respondia a `q.is_sleeping`. O pato não tem animação de dormir, então o importador faz o estado de sentar do controle dele aceitar `q.is_sleeping` também.
 - **Ganso contra a raposa:** `fox` entrou no `GUARDA_CONTRA`.
 - **Ovo de ouro:** terceira entrada no `spawn_entity` do ganso adulto, de 3600 a 7200 s. A fornalha só devolve um item por receita, por isso o ovo vira uma barra de ouro (9 pepitas) e não pepitas. O ícone é nosso, de `ferramentas/icones.py`.
-- **Ganso de estimação:** o grupo `bichos:selvagem` tem o `tameable` (trigo, chance de 0,33, como o osso do lobo). O trigo foi escolhido porque a semente já serve para cruzar e para atrair, e o mesmo item em dois usos brigaria. O grupo `bichos:domado` é o do lobo: `is_tamed`, `follow_owner`, `owner_hurt_by_target`, `owner_hurt_target`, `sittable` e `stay_while_sitting`, mais o `persistent`. Ao domar, saem os grupos `bichos:calmo` e `bichos:travesso`: o ganso domado não rouba nem foge do dono.
+- **Ganso de estimação:** o grupo `bichos:selvagem` tem o `tameable` (pão, chance de 0,33, como o osso do lobo; era trigo até o dono escolher pão). Não é semente porque a semente já serve para cruzar e para atrair, e o mesmo item em dois usos brigaria. O grupo `bichos:domado` é o do lobo: `is_tamed`, `follow_owner`, `owner_hurt_by_target`, `owner_hurt_target`, `sittable` e `stay_while_sitting`, mais o `persistent`. Ao domar, saem os grupos `bichos:calmo` e `bichos:travesso`: o ganso domado não rouba nem foge do dono.
 - **Pato assustado:** o `damage_sensor` do pato dispara `bichos:assustou` com dano de ataque ou de projétil. O evento tira e põe de novo o grupo `bichos:voando`, que tem levitação de 1 s, nível 4 e invisível. Na descida, o planar segura a queda.
 
 ## Decisões
@@ -76,3 +76,17 @@ O dono quer o ganso e o pato do Naturalist 3.0 sem o resto do mod, que é bichad
 - **O sensor de dano era recusado.** O registro de conteúdo do 26.70 acusou `deals_damage` com
   true/false ("Allowed types: 'string'"). O gatilho inteiro caía, e com ele a queda sem dano e a voadinha
   do pato. Agora o valor é `"no"`/`"yes"`, igual ao da galinha vanilla.
+
+## Gravata e cartola (2026-12-15)
+
+Pedido do dono: gravata vermelha no ganso e no pato domados, cartola em alguns patos, e domar os dois com pão.
+
+- **Domar com pão, os dois.** O pato domado segue e senta, mas não defende: ele não tem bicada de ataque.
+- **Gravata:** o modelo do Naturalist já tem o osso `bowtie`, sem pintura. O importador pinta o canto 47,8 das
+  peles adultas e o controle de render mostra o osso só com `q.has_owner`, o que o lobo do jogo usa na coleira.
+  - Descartado: uma pele extra para cada cor de domado. Dobraria as texturas para o mesmo resultado.
+- **Cartola:** dois ossos nossos presos na cabeça, `cartola` (adulto) e `cartola_filhote`, porque a cabeça do
+  filhote é 1 ponto mais baixa. A propriedade `bichos:cartola` é sorteada ao nascer (1 em 10).
+  - Descartados: cartola como item de vestir e cartola só para domado. O dono preferiu a sorte de nascença.
+- **Proteções:** o importador para se a pele já tiver desenho no canto dos enfeites, e o build para se o modelo
+  em `vendor/` não tiver uma peça que o controle de render cita (importação antiga).

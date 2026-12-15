@@ -10,7 +10,7 @@ import shutil
 import sys
 import zipfile
 
-from bichos import conteudo
+from bichos import conteudo, enfeites
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ZIP_PADRAO = os.path.join(RAIZ, "fontes", "naturalist.mcaddon.zip")
@@ -75,6 +75,36 @@ def _pato_senta_para_dormir(texto):
     if SENTAR not in texto:
         raise FaltouArquivo("o controle de animação do pato não tem o estado de sentar")
     return texto.replace(SENTAR, "(q.is_sitting || q.is_sleeping) && q.is_on_ground")
+
+
+def _cartola_do_pato(texto):
+    """Põe a cartola na cabeça do pato; quem não tem cartola fica com ela escondida."""
+    geo = json.loads(texto)
+    for geometria in geo["minecraft:geometry"]:
+        ossos = geometria.get("bones", [])
+        if any(osso["name"] == "head" for osso in ossos):
+            ossos.extend(enfeites.ossos_da_cartola())
+            return json.dumps(geo, indent=2, ensure_ascii=False)
+    raise FaltouArquivo("o modelo do pato não tem a cabeça (osso head)")
+
+
+# o que se pinta em cada pele; filhote não é domado, então só o do pato ganha pintura (a cartola)
+PINTURAS = {
+    f"{_NOVO}/entity/pato/pato.png": [(enfeites.GRAVATA, enfeites.GRAVATA_EM),
+                                      (enfeites.CARTOLA, enfeites.CARTOLA_EM)],
+    f"{_NOVO}/entity/pato/filhote.png": [(enfeites.CARTOLA, enfeites.CARTOLA_EM)],
+    f"{_NOVO}/entity/ganso/branco.png": [(enfeites.GRAVATA, enfeites.GRAVATA_EM)],
+    f"{_NOVO}/entity/ganso/canadense.png": [(enfeites.GRAVATA, enfeites.GRAVATA_EM)],
+}
+
+
+def _pintar_enfeites(alvo, dados):
+    for desenho, canto in PINTURAS.get(alvo, []):
+        try:
+            dados = enfeites.pintar(dados, desenho, canto)
+        except enfeites.CantoOcupado as e:
+            raise FaltouArquivo(f"{alvo} já tem desenho no ponto {e}, onde vai o enfeite") from e
+    return dados
 
 
 def _trocar_nomes(texto):
@@ -158,9 +188,13 @@ def importar(zip_path, destino):
                 texto = _trocar_nomes(dados.decode("utf-8-sig"))
                 if alvo == "models/entity/ganso.geo.json":
                     texto = _bico_do_ganso(texto)
+                elif alvo == "models/entity/pato.geo.json":
+                    texto = _cartola_do_pato(texto)
                 elif alvo == "animation_controllers/pato.ac.json":
                     texto = _pato_senta_para_dormir(texto)
                 dados = texto.encode()
+            else:
+                dados = _pintar_enfeites(alvo, dados)
             _gravar(destino, alvo, dados)
         _importar_sons(z, rp, destino)
 

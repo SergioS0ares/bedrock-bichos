@@ -230,13 +230,8 @@ def _eventos(ave, a):
         "bichos:amanheceu": {"remove": {"component_groups": ["bichos:dormindo"]}, "set_property": {"bichos:noite": False}},
     }
     if len(a["cores"]) > 1:
-        # cor sorteada quando nasce no mundo; o filhote de ovo ou cruzamento também sorteia
-        sortear = {"randomize": [
-            {"weight": 1, "set_property": {"bichos:cor": i}} for i in range(len(a["cores"]))]}
-        eventos["bichos:sortear_cor"] = sortear
-        eventos["minecraft:entity_spawned"] = {
-            "sequence": [eventos["minecraft:entity_spawned"], {"trigger": "bichos:sortear_cor"}]}
-        eventos["minecraft:entity_born"]["trigger"] = "bichos:sortear_cor"
+        _sortear_ao_nascer(eventos, "bichos:sortear_cor", [
+            {"weight": 1, "set_property": {"bichos:cor": i}} for i in range(len(a["cores"]))])
     return eventos
 
 
@@ -286,11 +281,12 @@ def _ganso_ladrao(componentes, grupos):
     }
 
 
-def _ganso_de_estimacao(grupos, eventos):
-    """Domado com trigo (semente já serve para cruzar e atrair): segue o dono, senta quando
-    mandam e bica quem bate no dono ou em quem o dono bate. Domado deixa de ser travesso."""
+def _de_estimacao(grupos, eventos, defende, larga=()):
+    """Domado com pão (semente já serve para cruzar e atrair): segue o dono e senta quando
+    mandam. Quem defende também bica quem bate no dono ou em quem o dono bate.
+    `larga` são os grupos que saem ao domar, além do de selvagem."""
     grupos["bichos:selvagem"] = {"minecraft:tameable": {
-        "probability": 0.33, "tame_items": ["wheat"],
+        "probability": 0.33, "tame_items": ["bread"],
         "tame_event": {"event": "bichos:foi_domado", "target": "self"}}}
     grupos["bichos:domado"] = {
         "minecraft:is_tamed": {},
@@ -300,14 +296,32 @@ def _ganso_de_estimacao(grupos, eventos):
         "minecraft:behavior.follow_owner": {
             "priority": 4, "speed_multiplier": 1.2, "start_distance": 10, "stop_distance": 2,
             "post_teleport_distance": 1},
-        "minecraft:behavior.owner_hurt_by_target": {"priority": 1},
-        "minecraft:behavior.owner_hurt_target": {"priority": 2},
     }
+    if defende:
+        grupos["bichos:domado"]["minecraft:behavior.owner_hurt_by_target"] = {"priority": 1}
+        grupos["bichos:domado"]["minecraft:behavior.owner_hurt_target"] = {"priority": 2}
     eventos["bichos:foi_domado"] = {
         "add": {"component_groups": ["bichos:domado"]},
-        "remove": {"component_groups": ["bichos:selvagem", "bichos:calmo", "bichos:travesso"]}}
+        "remove": {"component_groups": ["bichos:selvagem", *larga]}}
     eventos["bichos:nasce_adulto"]["add"]["component_groups"].append("bichos:selvagem")
     eventos["minecraft:ageable_grow_up"]["add"]["component_groups"].append("bichos:selvagem")
+
+
+def _sortear_ao_nascer(eventos, nome, sorteio):
+    """Sorteia quando nasce no mundo, e também o filhote de ovo ou de cruzamento."""
+    eventos[nome] = {"randomize": sorteio}
+    eventos["minecraft:entity_spawned"] = {
+        "sequence": [eventos["minecraft:entity_spawned"], {"trigger": nome}]}
+    eventos["minecraft:entity_born"]["trigger"] = nome
+
+
+def _pato_de_cartola(propriedades, eventos):
+    """1 em cada 10 patos nasce de cartola e fica com ela para sempre."""
+    propriedades["bichos:cartola"] = {"type": "bool", "default": False, "client_sync": True}
+    eventos["bichos:ganhou_cartola"] = {"set_property": {"bichos:cartola": True}}
+    _sortear_ao_nascer(eventos, "bichos:sortear_cartola", [
+        {"weight": 1, "trigger": "bichos:ganhou_cartola"},
+        {"weight": 9, "set_property": {"bichos:cartola": False}}])
 
 
 def _pato_assustado(componentes, grupos, eventos):
@@ -366,11 +380,13 @@ def entidade(ave):
             "add": {"component_groups": ["bichos:calmo"]}, "remove": {"component_groups": ["bichos:travesso"]}}
         eventos["bichos:nasce_adulto"]["add"]["component_groups"].append("bichos:calmo")
         eventos["minecraft:ageable_grow_up"]["add"]["component_groups"].append("bichos:calmo")
-        _ganso_de_estimacao(grupos, eventos)
+        _de_estimacao(grupos, eventos, defende=True, larga=["bichos:calmo", "bichos:travesso"])
     else:
         componentes["minecraft:behavior.panic"] = {"priority": 1, "speed_multiplier": 1.5}
         eventos = _eventos(ave, a)
         _pato_assustado(componentes, grupos, eventos)
+        _de_estimacao(grupos, eventos, defende=False)
+        _pato_de_cartola(propriedades, eventos)
     return {
         "format_version": FORMATO_ENTIDADE,
         "minecraft:entity": {
@@ -727,6 +743,12 @@ def controle_de_render(ave):
         "materials": [{"*": "Material.default"}],
         "textures": [f"q.is_baby ? Texture.filhote : {adulto}"],
     }
+    # a gravata já vem no modelo; q.has_owner é o que o lobo do jogo usa para mostrar a coleira
+    pecas = [{"*": True}, {"bowtie": "q.has_owner"}]
+    if ave == "pato":
+        pecas += [{"cartola": "q.property('bichos:cartola') && !q.is_baby"},
+                  {"cartola_filhote": "q.property('bichos:cartola') && q.is_baby"}]
+    controle["part_visibility"] = pecas
     if arrays:
         controle = {"arrays": arrays, **controle}
     return {"format_version": "1.8.0", "render_controllers": {f"controller.render.bichos.{ave}": controle}}

@@ -594,14 +594,15 @@ def test_ovo_de_ouro_vira_barra_de_ouro(arquivos):
 
 # --- Ganso de estimação -----------------------------------------------------
 
-def test_ganso_adulto_e_domado_com_trigo(arquivos):
-    """Trigo e não semente: semente já serve para cruzar e para atrair."""
-    ganso = arquivos["BP/entities/ganso.json"]["minecraft:entity"]
-    domar = ganso["component_groups"]["bichos:selvagem"]["minecraft:tameable"]
-    assert domar == {"probability": 0.33, "tame_items": ["wheat"],
+@pytest.mark.parametrize("ave", AVES)
+def test_adulto_e_domado_com_pao(arquivos, ave):
+    """Pão e não semente: semente já serve para cruzar e para atrair."""
+    bicho = arquivos[f"BP/entities/{ave}.json"]["minecraft:entity"]
+    domar = bicho["component_groups"]["bichos:selvagem"]["minecraft:tameable"]
+    assert domar == {"probability": 0.33, "tame_items": ["bread"],
                      "tame_event": {"event": "bichos:foi_domado", "target": "self"}}
-    assert "bichos:selvagem" in ganso["events"]["bichos:nasce_adulto"]["add"]["component_groups"]
-    assert "bichos:selvagem" in ganso["events"]["minecraft:ageable_grow_up"]["add"]["component_groups"]
+    assert "bichos:selvagem" in bicho["events"]["bichos:nasce_adulto"]["add"]["component_groups"]
+    assert "bichos:selvagem" in bicho["events"]["minecraft:ageable_grow_up"]["add"]["component_groups"]
 
 
 def test_ganso_domado_segue_e_defende_o_dono(arquivos):
@@ -617,8 +618,54 @@ def test_ganso_domado_segue_e_defende_o_dono(arquivos):
         "remove": {"component_groups": ["bichos:selvagem", "bichos:calmo", "bichos:travesso"]}}
 
 
-def test_pato_nao_e_domado(arquivos):
-    assert "tameable" not in json.dumps(arquivos["BP/entities/pato.json"])
+def test_pato_domado_segue_e_senta_mas_nao_briga(arquivos):
+    """O pato não tem bicada de ataque: defender o dono fica só com o ganso."""
+    pato = arquivos["BP/entities/pato.json"]["minecraft:entity"]
+    domado = pato["component_groups"]["bichos:domado"]
+    assert set(domado) == {"minecraft:is_tamed", "minecraft:persistent", "minecraft:sittable",
+                           "minecraft:behavior.stay_while_sitting", "minecraft:behavior.follow_owner"}
+    assert pato["events"]["bichos:foi_domado"] == {
+        "add": {"component_groups": ["bichos:domado"]},
+        "remove": {"component_groups": ["bichos:selvagem"]}}
+
+
+# --- Gravata e cartola ------------------------------------------------------
+
+def _pecas(arquivos, ave):
+    controle = arquivos[f"RP/render_controllers/{ave}.json"]["render_controllers"][f"controller.render.bichos.{ave}"]
+    return controle["part_visibility"]
+
+
+def test_gravata_so_aparece_em_quem_foi_domado(arquivos):
+    """q.has_owner é o que o lobo do jogo usa para mostrar a coleira."""
+    assert _pecas(arquivos, "ganso") == [{"*": True}, {"bowtie": "q.has_owner"}]
+    assert {"bowtie": "q.has_owner"} in _pecas(arquivos, "pato")
+
+
+def test_cartola_do_pato_tem_uma_para_cada_tamanho_de_cabeca(arquivos):
+    """A cabeça do filhote é um pouco mais baixa que a do adulto."""
+    assert _pecas(arquivos, "pato") == [
+        {"*": True}, {"bowtie": "q.has_owner"},
+        {"cartola": "q.property('bichos:cartola') && !q.is_baby"},
+        {"cartola_filhote": "q.property('bichos:cartola') && q.is_baby"}]
+
+
+def test_um_em_cada_dez_patos_nasce_de_cartola(arquivos):
+    pato = arquivos["BP/entities/pato.json"]["minecraft:entity"]
+    assert pato["description"]["properties"]["bichos:cartola"] == {
+        "type": "bool", "default": False, "client_sync": True}
+    eventos = pato["events"]
+    assert eventos["bichos:sortear_cartola"] == {"randomize": [
+        {"weight": 1, "trigger": "bichos:ganhou_cartola"},
+        {"weight": 9, "set_property": {"bichos:cartola": False}}]}
+    assert eventos["bichos:ganhou_cartola"] == {"set_property": {"bichos:cartola": True}}
+    # no mundo, e também de ovo ou de cruzamento
+    assert {"trigger": "bichos:sortear_cartola"} in eventos["minecraft:entity_spawned"]["sequence"]
+    assert eventos["minecraft:entity_born"]["trigger"] == "bichos:sortear_cartola"
+
+
+def test_ganso_nao_usa_cartola(arquivos):
+    assert "cartola" not in json.dumps([arquivos["BP/entities/ganso.json"], arquivos["RP/render_controllers/ganso.json"]])
 
 
 # --- Pato assustado voa -----------------------------------------------------
