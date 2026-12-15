@@ -66,3 +66,13 @@ O dono quer o ganso e o pato do Naturalist 3.0 sem o resto do mod, que é bichad
 - **Pena:** a pena normal do jogo.
 - **Sem scripts:** só JSON, para não depender da versão do `@minecraft/server`.
 - **Mesma estrutura do projeto da vitrola:** o build em Python gera os JSON, testes com pytest, e a versão do pack é `[AAMM, DDHH, MMSS]` (cada parte cabe em 16 bits).
+
+## Correções do segundo teste no jogo (2026-12-15)
+
+- **Ovo jogado ainda fazia barulho de dano.** Trocar o nome não bastou: sem `runtime_identifier`, o jogo
+  trata a entidade do ovo como um bicho, com vida, e ela apanha. Agora o ovo usa
+  `"runtime_identifier": "minecraft:snowball"`, que tira a caixa de colisão e faz o ovo nascer na cabeça
+  de quem joga. O `minecraft:egg` não serve, porque quebra entidades novas (wiki.bedrock.dev).
+- **O sensor de dano era recusado.** O registro de conteúdo do 26.70 acusou `deals_damage` com
+  true/false ("Allowed types: 'string'"). O gatilho inteiro caía, e com ele a queda sem dano e a voadinha
+  do pato. Agora o valor é `"no"`/`"yes"`, igual ao da galinha vanilla.

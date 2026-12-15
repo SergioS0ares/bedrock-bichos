@@ -75,6 +75,30 @@ def test_ovo_quebrado_nasce_filhote_como_o_da_galinha(arquivos, ave):
 
 
 @pytest.mark.parametrize("ave", AVES)
+def test_ovo_jogado_age_como_projetil_e_nao_como_bicho(arquivos, ave):
+    """Sem runtime_identifier o jogo trata o ovo como um bicho: ele tem vida, apanha e faz
+    barulho de dano. O da bola de neve tira a caixa de colisão e nasce na cabeça de quem joga;
+    o do ovo de galinha (minecraft:egg) quebra entidades novas."""
+    ovo = arquivos[f"BP/entities/ovo_de_{ave}_jogado.json"]["minecraft:entity"]
+    assert ovo["description"]["runtime_identifier"] == "minecraft:snowball"
+
+
+def test_sensor_de_dano_usa_texto_como_o_jogo_pede(arquivos):
+    """No 26.70 deals_damage é "yes", "no" ou "no_but_side_effects_apply"; com true/false o jogo
+    recusa o gatilho inteiro e o bicho volta a levar dano de queda."""
+    gatilhos = []
+    for nome, arquivo in arquivos.items():
+        if nome.startswith("BP/entities/"):
+            sensor = arquivo["minecraft:entity"]["components"].get("minecraft:damage_sensor")
+            if sensor:
+                t = sensor["triggers"]
+                gatilhos += t if isinstance(t, list) else [t]
+    assert gatilhos
+    for g in gatilhos:
+        assert g["deals_damage"] in ("yes", "no", "no_but_side_effects_apply"), g
+
+
+@pytest.mark.parametrize("ave", AVES)
 def test_ovo_pode_ser_jogado_e_lancado_pelo_dispensador(arquivos, ave):
     item = arquivos[f"BP/items/ovo_de_{ave}.json"]["minecraft:item"]
     comp = item["components"]
@@ -603,9 +627,9 @@ def test_pato_que_apanha_da_uma_voadinha(arquivos):
     """Levitação curta e invisível; na descida, o planar segura a queda."""
     pato = arquivos["BP/entities/pato.json"]["minecraft:entity"]
     gatilhos = pato["components"]["minecraft:damage_sensor"]["triggers"]
-    assert gatilhos[0] == {"cause": "fall", "deals_damage": False}
+    assert gatilhos[0] == {"cause": "fall", "deals_damage": "no"}
     for causa in ("entity_attack", "projectile"):
-        assert {"cause": causa, "deals_damage": True,
+        assert {"cause": causa, "deals_damage": "yes",
                 "on_damage": {"event": "bichos:assustou", "target": "self"}} in gatilhos
     assert pato["component_groups"]["bichos:voando"]["minecraft:spell_effects"] == {"add_effects": [{
         "effect": "levitation", "duration": 1, "amplifier": 3, "visible": False,

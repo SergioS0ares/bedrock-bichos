@@ -77,7 +77,7 @@ def _componentes_comuns(ave, a):
         "minecraft:is_hidden_when_invisible": {},
         "minecraft:game_event_movement_tracking": {"emit_flap": True},
         # ave não se machuca caindo, como a galinha
-        "minecraft:damage_sensor": {"triggers": {"cause": "fall", "deals_damage": False}},
+        "minecraft:damage_sensor": {"triggers": {"cause": "fall", "deals_damage": "no"}},
         "minecraft:hurt_on_condition": {"damage_conditions": [{
             "filters": {"test": "in_lava", "subject": "self", "operator": "==", "value": True},
             "cause": "lava", "damage_per_tick": 4}]},
@@ -314,7 +314,7 @@ def _pato_assustado(componentes, grupos, eventos):
     """Apanhou: sobe um pouco com levitação curta e invisível, e o planar segura a descida."""
     componentes["minecraft:damage_sensor"] = {"triggers": [
         componentes["minecraft:damage_sensor"]["triggers"],
-        *({"cause": causa, "deals_damage": True, "on_damage": {"event": "bichos:assustou", "target": "self"}}
+        *({"cause": causa, "deals_damage": "yes", "on_damage": {"event": "bichos:assustou", "target": "self"}}
           for causa in ("entity_attack", "projectile")),
     ]}
     grupos["bichos:voando"] = {"minecraft:spell_effects": {"add_effects": [{
@@ -392,7 +392,10 @@ def entidade_do_ovo(ave):
         "format_version": FORMATO_ENTIDADE,
         "minecraft:entity": {
             # nome diferente do item: com o mesmo nome o jogo confundia os dois
-            "description": {"identifier": f"bichos:ovo_de_{ave}_jogado", "is_spawnable": False, "is_summonable": True},
+            # sem runtime_identifier o jogo trata o ovo como bicho (tem vida, apanha, faz barulho de dano);
+            # o da bola de neve tira a colisão e faz nascer na cabeça de quem joga
+            "description": {"identifier": f"bichos:ovo_de_{ave}_jogado", "runtime_identifier": "minecraft:snowball",
+                            "is_spawnable": False, "is_summonable": True},
             "components": {
                 "minecraft:collision_box": {"width": 0.25, "height": 0.25},
                 "minecraft:projectile": {
