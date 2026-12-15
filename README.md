@@ -1,94 +1,142 @@
-# Bichos
+<div align="center">
 
-Addon para Minecraft Bedrock que traz o **ganso** e o **pato**, com o **Franganto**.
+# 🦆 Bichos: ganso e pato
 
-## O que tem
+**Addon de Minecraft Bedrock com patos, gansos, ovos de ouro e, com sorte, um pato de cartola.**
 
-- **Nascem e somem como a galinha:** grupos de 2 a 4, dividindo o limite de animais com as galinhas, sem encher o mundo.
-  - Só somem como a galinha some: sem nome nem coleira, no escuro, parados há um tempo e longe de todo jogador.
-  - O pato aparece em planície, floresta e rio.
-  - O ganso aparece em planície e rio.
-- **Botam ovo** a cada 5 a 10 minutos. O ovo cai como item, igual ao de galinha.
-  - O ovo jogado, ou lançado pelo **dispensador**, pode nascer um filhote (1 chance em 8, igual ao ovo de galinha).
-- **Cruzam** com sementes e nasce um filhote.
-- **Planam como a galinha:** caindo de um lugar alto, descem devagar e não se machucam.
-- **Dormem à noite:** o ganso dorme e o pato senta. Acordam se chegar outro bicho ou um jogador andando; agachado, você passa sem acordar.
-- **Pato assustado voa:** quando apanha, o pato dá uma voadinha curta e desce planando.
-- **Drops:** soltam pena e carne crua. Se morrem pegando fogo, a carne já sai assada.
-- **Carne crua:** assa na fornalha, no defumador e na fogueira.
-- **Franganto:** junte frango assado, pato assado e ganso assado na mesa de trabalho. Ele enche 8 coxinhas da fome, com a saturação da cenoura dourada.
-- **O ganso** é manso, mas se apanhar fica bravo e bica. Os gansos perto também ficam bravos.
-- **Ganso de guarda:** o ganso adulto que vê um zumbi, esqueleto, aranha, saqueador ou raposa (que caça galinha) a até 10 blocos grasna alto e vai para cima, e chama os gansos de perto. Ele deixa em paz creeper, enderman e piglin zumbi, que estragariam a fazenda.
-- **Ganso ladrão:** a cada 3 a 7 minutos o ganso fica travesso por 25 segundos. Nesse tempo ele pega o que achar no chão e foge de você. Para recuperar, jogue uma semente perto dele: ele larga o que roubou para pegar a semente. Se morrer, solta o que estava segurando.
-- **Ganso dos ovos de ouro:** muito de vez em quando (uma vez a cada uma ou duas horas de jogo) o ganso bota um ovo de ouro. Na fornalha, ele vira uma barra de ouro.
-- **Ganso de estimação:** dê pão a um ganso adulto até ele aceitar (corações). Ele passa a seguir você, bica quem te ataca e quem você ataca, e senta quando você manda. Domado, ele não rouba mais nem foge de você, e não some do mundo.
-- **Pato de estimação:** também se doma com pão. Ele segue você e senta quando você manda, mas não briga.
-- **Gravata-borboleta vermelha:** todo pato e ganso domado usa uma.
-- **Pato de cartola:** 1 em cada 10 patos nasce de cartola, no mundo, de ovo ou de cruzamento, e fica com ela para sempre.
-- **Filhotes atrás da mãe:** os filhotes seguem a mãe antes de qualquer outra coisa, na terra e na água.
-- **Pato pescador:** nadando, o pato de vez em quando (a cada 4 a 8 minutos) traz um bacalhau cru.
-- **Ovos na cozinha:**
-  - Ovo de pato e de ganso servem no bolo e na torta de abóbora, como o de galinha.
-  - Qualquer ovo (galinha, pato ou ganso) vira **ovo cozido** na fornalha, no defumador ou na fogueira.
-  - Dois ovos cozidos e um cogumelo marrom na mesa de trabalho fazem uma **omelete**.
+![Ganso canadense e ganso branco de gravata, pato de cartola e os filhotes](docs/imagens/capa.png)
 
-| Item | Fome | Saturação |
-|---|---|---|
-| Pato cru / assado | 2 / 6 | 0,3 / 0,6 |
-| Ganso cru / assado | 3 / 8 | 0,3 / 0,8 |
-| Franganto | 16 | 1,2 |
-| Ovo cozido | 3 | 0,6 |
-| Omelete | 8 | 0,8 |
+Minecraft Bedrock 1.21.90 ou mais novo · sem scripts · nomes em português e inglês
 
-## De onde vem cada coisa
+</div>
 
-- **Nosso:** o comportamento, os itens, as receitas, os drops, o nascimento e os nomes, em [bichos/conteudo.py](bichos/conteudo.py).
-  - Os ícones do ovo cozido, da omelete e do ovo de ouro também são nossos: ficam em [recursos/](recursos/) e são desenhados por [ferramentas/icones.py](ferramentas/icones.py).
-  - A cartola e a pintura da gravata também são nossas, em [bichos/enfeites.py](bichos/enfeites.py). O importador as põe no modelo e nas texturas copiadas.
-- **Do Naturalist 3.0:** o modelo, as animações, as texturas e os sons do pato e do ganso.
-  - Eles **não ficam no repositório**: o [bichos/importar.py](bichos/importar.py) copia esses arquivos do zip que você tem para `vendor/`, e o `.gitignore` deixa `fontes/` e `vendor/` de fora.
+## O que tem no mod
 
-## Gerar o addon
+- 🦆 **Pato** e 🪿 **ganso**, com filhotes, ovos, carne e sons próprios
+- 🎩 **Pato de cartola**, uma raridade: 1 em cada 10
+- 🎀 **Bichos de estimação** que se domam com pão e ganham uma gravata vermelha
+- 🥚 **Ovo de ouro**, que vira barra e depois pepitas
+- 🛡️ **Ganso de guarda**, que enfrenta monstros, e **ganso ladrão**, que rouba itens do chão
+- 🐟 **Pato pescador**, que traz bacalhau
+- 🍗 **Franganto**, ovo cozido, omelete, e bolo e torta com qualquer ovo
+
+## O pato
+
+![Pato comum, pato domado, pato domado de cartola e patinho de cartola](docs/imagens/pato.png)
+
+*Comum, domado, domado de cartola e patinho de cartola.*
+
+| | |
+|---|---|
+| **Onde aparece** | Planície, floresta e rio |
+| **Vida** | 2 corações |
+| **Solta** | Até 2 penas e 1 pato cru |
+
+- **Cartola:** 1 em cada 10 patos nasce de cartola e fica com ela para sempre. Vale no mundo, de ovo e de cruzamento.
+- **Pescador:** nadando, traz um bacalhau cru a cada 4 a 8 minutos.
+- **Assustado:** quando apanha, dá uma voadinha curta e desce planando.
+
+## O ganso
+
+![Ganso canadense, ganso branco, ganso branco domado e filhote](docs/imagens/ganso.png)
+
+*Canadense, branco, branco domado e filhote.*
+
+| | |
+|---|---|
+| **Onde aparece** | Planície e rio |
+| **Vida** | 4 corações |
+| **Solta** | Até 2 penas e 1 ganso cru |
+
+- **De guarda:** o adulto vai para cima de zumbi, esqueleto, aranha, saqueador e raposa a até 10 blocos, e chama os gansos de perto. Ele deixa em paz creeper, enderman e piglin zumbi, que estragariam a fazenda.
+- **Bravo:** é manso, mas se apanhar ele bica, e os gansos perto também.
+- **Ladrão:** a cada 3 a 7 minutos fica travesso por 25 segundos: pega um item do chão e foge de você. Jogue uma semente perto e ele larga o que roubou.
+- **Ovos de ouro:** bota um a cada 1 a 2 horas de jogo.
+
+## 🥚 Ovo de ouro: como virar pepita
+
+<img src="docs/imagens/ovo_de_ouro.png" alt="Ovo de ouro" width="96">
+
+1. Ponha o **ovo de ouro** na fornalha ou no alto-forno, com combustível. Sai **1 barra de ouro**.
+2. Ponha a **barra de ouro** na mesa de trabalho ou na grade do inventário. Saem **9 pepitas de ouro**.
+
+São dois passos porque a fornalha do Minecraft só devolve um item por vez.
+
+## 🎀 Como domar
+
+Dê **pão** a um pato ou ganso adulto até aparecerem os corações. Cada pão tem 1 chance em 3. O domado:
+
+- ganha uma gravata-borboleta vermelha;
+- segue você;
+- senta ou levanta quando você toca nele com a mão vazia;
+- não some do mundo.
+
+O **ganso** domado também bica quem te ataca e quem você ataca, e para de roubar. O **pato** domado não briga.
+
+## O que os dois fazem
+
+- **Botam ovo** a cada 5 a 10 minutos. Jogado na mão ou pelo dispensador, o ovo tem 1 chance em 8 de dar filhote, como o da galinha.
+- **Cruzam com sementes.** O filhote cresce em 20 minutos, ou antes se você der sementes, e segue a mãe na terra e na água.
+- **Planam como a galinha:** descem devagar e não se machucam na queda.
+- **Dormem à noite:** o ganso deita e o pato senta. Agachado, você passa sem acordar.
+- **Não lotam o mundo:** nascem e somem com as mesmas regras da galinha.
+
+## 🍳 Comidas
+
+| | Comida | Como fazer | Fome | Saturação |
+|---|---|---|---|---|
+| | Pato assado | Pato cru na fornalha, no defumador ou na fogueira | 6 | 0,6 |
+| | Ganso assado | Ganso cru na fornalha, no defumador ou na fogueira | 8 | 0,8 |
+| | **Franganto** | Frango assado + pato assado + ganso assado | 16 | 1,2 |
+| <img src="docs/imagens/ovo_cozido.png" alt="" width="32"> | Ovo cozido | Ovo de galinha, pato ou ganso no fogo | 3 | 0,6 |
+| <img src="docs/imagens/omelete.png" alt="" width="32"> | Omelete | 2 ovos cozidos + 1 cogumelo marrom | 8 | 0,8 |
+
+A barra de fome cheia tem 20 pontos, e cada coxinha vale 2. O Franganto enche 8 coxinhas e deixa a saturação no máximo.
+
+Ovo de pato e de ganso também servem no **bolo** e na **torta de abóbora**. Pato cru (2) e ganso cru (3) dá para comer, mas enchem pouco.
+
+## Instalar
+
+O repositório **não traz o `.mcaddon` pronto**. O modelo, as animações, as texturas e os sons dos bichos são do addon Naturalist 3.0 e não podem ser distribuídos aqui. Com a sua cópia do Naturalist e o Python 3, você gera o seu:
 
 1. Ponha o zip do Naturalist em `fontes/naturalist.mcaddon.zip`.
-2. Instale o Pillow, que pinta os enfeites: `python -m pip install pillow`.
+2. Instale o Pillow: `python -m pip install pillow`.
 3. Rode `python build.py`.
+4. Abra o `Bichos.mcaddon` que saiu: o Minecraft importa sozinho.
+5. Nas configurações do mundo, ative o **Bichos BP** em pacotes de comportamento e o **Bichos RP** em pacotes de recursos.
 
-Sai o `Bichos.mcaddon`. O build importa o `vendor/` se ele não existir. Antes de empacotar, ele confere que existe toda textura, modelo, animação, som, propriedade e variável que o addon cita.
+## Comandos úteis
 
-Se o zip do Naturalist ou o [bichos/enfeites.py](bichos/enfeites.py) mudar, rode `python -m bichos.importar` de novo.
+Precisam dos truques ligados.
 
-## Testes
+| Para | Comando |
+|---|---|
+| Ganhar um ovo de ouro | `/give @s bichos:ovo_de_ouro` |
+| Chamar um pato | `/summon bichos:pato` |
+| Chamar um ganso | `/summon bichos:ganso` |
+| Pôr cartola nos patos a até 10 blocos | `/event entity @e[type=bichos:pato,r=10] bichos:ganhou_cartola` |
 
-```
-python -m pytest
-```
+## Para quem quer mexer
 
-## Conferir no jogo
+| Arquivo | O que faz |
+|---|---|
+| [bichos/conteudo.py](bichos/conteudo.py) | Comportamento, itens, receitas, drops, nascimento e nomes |
+| [bichos/enfeites.py](bichos/enfeites.py) | Molde da cartola, pintura da cartola e da gravata |
+| [bichos/importar.py](bichos/importar.py) | Copia do zip do Naturalist o visual e os sons para `vendor/` |
+| [build.py](build.py) | Monta, confere as referências e empacota o `.mcaddon` |
+| [ferramentas/icones.py](ferramentas/icones.py) | Desenha os ícones do ovo de ouro, do ovo cozido e da omelete |
+| [ferramentas/imagens.py](ferramentas/imagens.py) | Monta as imagens deste README |
+| [docs/design.md](docs/design.md) | As decisões do projeto e o porquê de cada uma |
+| [docs/conferir-no-jogo.md](docs/conferir-no-jogo.md) | Roteiro para testar tudo dentro do jogo |
 
-1. Num mundo novo, ande por planícies e rios. Devem aparecer grupos pequenos de patos e gansos, sem exagero.
-2. Espere um pato adulto botar ovo. Jogue o ovo e veja se às vezes nasce um patinho.
-3. Ponha ovos de ganso num dispensador, ative com um botão e veja se ele lança os ovos.
-4. Dê sementes a dois patos: deve nascer um filhote.
-5. Mate um pato com espada de fogo: deve sair pato assado e pena.
-6. Asse ganso cru na fornalha. Junte frango assado, pato assado e ganso assado na mesa de trabalho: deve sair o Franganto.
-7. Bata num ganso: ele e os gansos perto devem vir bicar você.
-8. Na água, os dois devem boiar e nadar com a animação de nado, sem soltar bolhas nem gemer de dano.
-9. À noite, perto de gansos adultos, deixe um zumbi chegar: os gansos devem grasnar e ir bicar o zumbi.
-10. Largue alguns itens no chão perto de um ganso e espere ele ficar travesso: ele deve pegar um e fugir. Veja se o item aparece no bico. Jogue uma semente perto: ele deve largar o item.
-11. Faça um pato ter filhotes e ande com a mãe pela água: os filhotes devem ir atrás.
-12. Deixe patos num lago por uns 10 minutos: deve aparecer bacalhau cru na água.
-13. Faça um bolo e uma torta de abóbora com ovo de pato. Asse um ovo de galinha e um de ganso, e faça a omelete.
-14. Jogue um ovo de pato no chão: ele deve quebrar na hora, como o de galinha, e não ficar parado no chão.
-15. Ande para longe (mais de 60 blocos) e volte de dia: os patos e gansos devem continuar lá, como as galinhas.
-16. Empurre um pato e um ganso de um penhasco: os dois devem descer devagar, sem as bolinhas de efeito, e chegar sem dano.
-17. Deixe patinhos perto de gansos e de uma pata: os patinhos devem ir atrás da pata, nunca do ganso.
-18. À noite, olhe de longe: os gansos devem dormir e os patos sentar. Chegue agachado e depois andando: andando, eles acordam.
-19. Leve uma raposa (ovo gerador) para perto dos gansos: eles devem ir para cima dela.
-20. Use `/give @s bichos:ovo_de_ouro` e ponha o ovo de ouro na fornalha: deve sair uma barra de ouro.
-21. Dê pão a um ganso até aparecerem corações. Ele deve ganhar a gravata vermelha. Ande: ele deve seguir você. Bata num zumbi: o ganso deve ajudar. Toque nele com a mão vazia: ele deve sentar.
-22. Bata num pato: ele deve subir um pouco no ar e descer devagar.
-23. Dê pão a um pato novo: ele deve ganhar a gravata, seguir você e sentar com um toque da mão vazia.
-24. Use ovos geradores de pato até sair um de cartola. Para não depender da sorte: `/event entity @e[type=bichos:pato,r=10] bichos:ganhou_cartola`. Veja se a cartola acompanha a cabeça, no adulto e no filhote.
+Se mudar o `enfeites.py` ou o zip do Naturalist, rode `python -m bichos.importar` antes do build.
 
-Se algo não aparecer, copie o log de conteúdo do jogo (Configurações > Criador > Log de conteúdo).
+Os testes usam o pytest: `python -m pip install pytest` e depois `python -m pytest`. Eles conferem os arquivos gerados, não o jogo. As novidades mais recentes (domar com pão, gravata, cartola) ainda estão sendo conferidas dentro do Minecraft.
+
+## Créditos
+
+- **Naturalist 3.0:** modelo, animações, texturas e sons do pato e do ganso, dos autores do addon. Esses arquivos ficam fora do repositório.
+- **Deste projeto:** comportamento, receitas, cartola, pintura da gravata e os ícones do ovo de ouro, do ovo cozido e da omelete.
+- As imagens desta página foram montadas com o modelo do addon. Não são capturas de tela do jogo.
+
+Projeto de fã, sem ligação com a Mojang, a Microsoft ou os autores do Naturalist.
