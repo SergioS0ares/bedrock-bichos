@@ -67,6 +67,16 @@ def _bico_do_ganso(texto):
     raise FaltouArquivo("o modelo do ganso não tem a cabeça (osso head)")
 
 
+SENTAR = "q.is_sitting && q.is_on_ground"
+
+
+def _pato_senta_para_dormir(texto):
+    """O pato não tem animação de dormir: dormindo (cochilo à noite), ele senta."""
+    if SENTAR not in texto:
+        raise FaltouArquivo("o controle de animação do pato não tem o estado de sentar")
+    return texto.replace(SENTAR, "(q.is_sitting || q.is_sleeping) && q.is_on_ground")
+
+
 def _trocar_nomes(texto):
     # a propriedade de nadar tem nome em português nas nossas entidades
     texto = texto.replace("sf_nba:is_swimming", "bichos:nadando")
@@ -148,6 +158,8 @@ def importar(zip_path, destino):
                 texto = _trocar_nomes(dados.decode("utf-8-sig"))
                 if alvo == "models/entity/ganso.geo.json":
                     texto = _bico_do_ganso(texto)
+                elif alvo == "animation_controllers/pato.ac.json":
+                    texto = _pato_senta_para_dormir(texto)
                 dados = texto.encode()
             _gravar(destino, alvo, dados)
         _importar_sons(z, rp, destino)

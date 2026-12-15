@@ -39,7 +39,7 @@ OMELETE = (8, 0.8)
 
 # monstros que o ganso adulto enfrenta; creeper, enderman e piglin zumbi ficam de fora
 # porque mexer com eles estraga a fazenda
-GUARDA_CONTRA = ["zombie", "skeleton", "spider", "illager"]
+GUARDA_CONTRA = ["zombie", "skeleton", "spider", "illager", "fox"]  # fox: a raposa caça galinha
 
 PASTA_TEXTURAS = "textures/bichos"
 FORMATO_ITEM = "1.21.90"
@@ -102,6 +102,15 @@ def _componentes_comuns(ave, a):
                 {"test": "bool_property", "domain": "bichos:planando", "value": True},
                 {"any_of": [{"test": "on_ground"}, {"test": "in_water"}]}]},
              "event": "bichos:pousou"},
+            # dormir à noite: a propriedade bichos:noite faz disparar só quando vira o dia ou a noite
+            {"filters": {"all_of": [
+                {"test": "is_daytime", "value": False},
+                {"test": "bool_property", "domain": "bichos:noite", "value": False}]},
+             "event": "bichos:anoiteceu"},
+            {"filters": {"all_of": [
+                {"test": "is_daytime", "value": True},
+                {"test": "bool_property", "domain": "bichos:noite", "value": True}]},
+             "event": "bichos:amanheceu"},
         ]},
         "minecraft:behavior.float": {"priority": 0},
         "minecraft:behavior.tempt": {"priority": 4, "speed_multiplier": 1.0, "items": SEMENTES},
@@ -131,6 +140,15 @@ def _o_que_o_adulto_solta(ave):
                 sem_ninguem_montado,
                 {"test": "bool_property", "domain": "bichos:nadando", "value": True}]},
         })
+    if ave == "ganso":
+        # o ganso dos ovos de ouro: uma vez a cada uma ou duas horas de jogo
+        entradas.append({
+            "min_wait_time": 3600,
+            "max_wait_time": 7200,
+            "spawn_sound": "plop",
+            "spawn_item": "bichos:ovo_de_ouro",
+            "filters": sem_ninguem_montado,
+        })
     return entradas
 
 
@@ -140,6 +158,18 @@ def _grupos(ave):
         "bichos:planando": {"minecraft:spell_effects": {"add_effects": [{
             "effect": "slow_falling", "duration": 30, "visible": False, "display_on_screen_animation": False}]}},
         "bichos:pousado": {"minecraft:spell_effects": {"remove_effects": ["slow_falling"]}},
+        # o cochilo da raposa, à noite; o ganso tem animação de dormir e o pato senta
+        "bichos:dormindo": {"minecraft:behavior.nap": {
+            "priority": 5, "cooldown_min": 2.0, "cooldown_max": 7.0,
+            "mob_detect_dist": 6.0, "mob_detect_height": 3.0,
+            "can_nap_filters": {"all_of": [
+                {"test": "on_ground", "value": True},
+                {"test": "in_water", "value": False}]},
+            "wake_mob_exceptions": {"any_of": [
+                {"test": "is_family", "subject": "other", "value": "pato"},
+                {"test": "is_family", "subject": "other", "value": "ganso"},
+                {"test": "is_sneaking", "subject": "other", "value": True}]},
+        }},
         "bichos:filhote": {
             "minecraft:is_baby": {},
             "minecraft:scale": {"value": 0.5},
@@ -196,6 +226,8 @@ def _eventos(ave, a):
             "add": {"component_groups": ["bichos:pousado"]},
             "remove": {"component_groups": ["bichos:planando"]},
             "set_property": {"bichos:planando": False}},
+        "bichos:anoiteceu": {"add": {"component_groups": ["bichos:dormindo"]}, "set_property": {"bichos:noite": True}},
+        "bichos:amanheceu": {"remove": {"component_groups": ["bichos:dormindo"]}, "set_property": {"bichos:noite": False}},
     }
     if len(a["cores"]) > 1:
         # cor sorteada quando nasce no mundo; o filhote de ovo ou cruzamento também sorteia
@@ -254,10 +286,51 @@ def _ganso_ladrao(componentes, grupos):
     }
 
 
+def _ganso_de_estimacao(grupos, eventos):
+    """Domado com trigo (semente já serve para cruzar e atrair): segue o dono, senta quando
+    mandam e bica quem bate no dono ou em quem o dono bate. Domado deixa de ser travesso."""
+    grupos["bichos:selvagem"] = {"minecraft:tameable": {
+        "probability": 0.33, "tame_items": ["wheat"],
+        "tame_event": {"event": "bichos:foi_domado", "target": "self"}}}
+    grupos["bichos:domado"] = {
+        "minecraft:is_tamed": {},
+        "minecraft:persistent": {},
+        "minecraft:sittable": {},
+        "minecraft:behavior.stay_while_sitting": {"priority": 2},
+        "minecraft:behavior.follow_owner": {
+            "priority": 4, "speed_multiplier": 1.2, "start_distance": 10, "stop_distance": 2,
+            "post_teleport_distance": 1},
+        "minecraft:behavior.owner_hurt_by_target": {"priority": 1},
+        "minecraft:behavior.owner_hurt_target": {"priority": 2},
+    }
+    eventos["bichos:foi_domado"] = {
+        "add": {"component_groups": ["bichos:domado"]},
+        "remove": {"component_groups": ["bichos:selvagem", "bichos:calmo", "bichos:travesso"]}}
+    eventos["bichos:nasce_adulto"]["add"]["component_groups"].append("bichos:selvagem")
+    eventos["minecraft:ageable_grow_up"]["add"]["component_groups"].append("bichos:selvagem")
+
+
+def _pato_assustado(componentes, grupos, eventos):
+    """Apanhou: sobe um pouco com levitação curta e invisível, e o planar segura a descida."""
+    componentes["minecraft:damage_sensor"] = {"triggers": [
+        componentes["minecraft:damage_sensor"]["triggers"],
+        *({"cause": causa, "deals_damage": True, "on_damage": {"event": "bichos:assustou", "target": "self"}}
+          for causa in ("entity_attack", "projectile")),
+    ]}
+    grupos["bichos:voando"] = {"minecraft:spell_effects": {"add_effects": [{
+        "effect": "levitation", "duration": 1, "amplifier": 3, "visible": False,
+        "display_on_screen_animation": False}]}}
+    # tira e põe de novo: o spell_effects só age quando o grupo entra
+    eventos["bichos:assustou"] = {"sequence": [
+        {"remove": {"component_groups": ["bichos:voando"]}},
+        {"add": {"component_groups": ["bichos:voando"]}}]}
+
+
 def entidade(ave):
     a = AVES[ave]
     propriedades = {"bichos:nadando": {"type": "bool", "default": False, "client_sync": True},
-                    "bichos:planando": {"type": "bool", "default": False, "client_sync": False}}
+                    "bichos:planando": {"type": "bool", "default": False, "client_sync": False},
+                    "bichos:noite": {"type": "bool", "default": False, "client_sync": False}}
     if len(a["cores"]) > 1:
         propriedades["bichos:cor"] = {
             "type": "int", "range": [0, len(a["cores"]) - 1], "default": 0, "client_sync": True}
@@ -293,9 +366,11 @@ def entidade(ave):
             "add": {"component_groups": ["bichos:calmo"]}, "remove": {"component_groups": ["bichos:travesso"]}}
         eventos["bichos:nasce_adulto"]["add"]["component_groups"].append("bichos:calmo")
         eventos["minecraft:ageable_grow_up"]["add"]["component_groups"].append("bichos:calmo")
+        _ganso_de_estimacao(grupos, eventos)
     else:
         componentes["minecraft:behavior.panic"] = {"priority": 1, "speed_multiplier": 1.5}
         eventos = _eventos(ave, a)
+        _pato_assustado(componentes, grupos, eventos)
     return {
         "format_version": FORMATO_ENTIDADE,
         "minecraft:entity": {
@@ -431,6 +506,7 @@ def itens():
             # projectile também é o que deixa o dispensador lançar o ovo
             "minecraft:projectile": {"projectile_entity": f"bichos:ovo_de_{ave}_jogado", "minimum_critical_power": 1.25},
         }, OVOS)
+    saida["ovo_de_ouro"] = _item("ovo_de_ouro", "Ovo de ouro", {"minecraft:max_stack_size": 16}, OVOS)
     saida["franganto"] = _item("franganto", "Franganto", _comida(*FRANGANTO, True), COMIDA)
     saida["ovo_cozido"] = _item("ovo_cozido", "Ovo cozido", _comida(*OVO_COZIDO, True, carne=False), COMIDA)
     saida["omelete"] = _item("omelete", "Omelete", _comida(*OMELETE, True, carne=False), COMIDA)
@@ -490,6 +566,16 @@ def receitas():
         saida[f"{ave}_assado"] = _no_fogo(f"{ave}_assado", f"bichos:{ave}_cru", f"bichos:{ave}_assado")
         saida[f"bolo_com_ovo_de_{ave}"], saida[f"torta_com_ovo_de_{ave}"] = _receitas_com_ovo(ave)
         saida[f"ovo_cozido_de_{ave}"] = _no_fogo(f"ovo_cozido_de_{ave}", f"bichos:ovo_de_{ave}", "bichos:ovo_cozido")
+    saida["ovo_de_ouro_na_fornalha"] = {
+        "format_version": "1.12",
+        "minecraft:recipe_furnace": {
+            "description": {"identifier": "bichos:ovo_de_ouro_na_fornalha"},
+            "tags": ["furnace", "blast_furnace"],
+            "input": "bichos:ovo_de_ouro",
+            # a fornalha só devolve um item: a barra vale as 9 pepitas
+            "output": "minecraft:gold_ingot",
+        },
+    }
     saida["ovo_cozido_de_galinha"] = _no_fogo("ovo_cozido_de_galinha", "minecraft:egg", "bichos:ovo_cozido")
     saida["omelete"] = {
         "format_version": "1.21.0",
@@ -661,7 +747,7 @@ def entidade_do_cliente_do_ovo(ave):
 
 
 ICONES = [f"{ave}_{x}" for ave in AVES for x in ("cru", "assado")] + \
-         [f"ovo_de_{ave}" for ave in AVES] + [f"ovo_gerador_{ave}" for ave in AVES] + ["franganto", "ovo_cozido", "omelete"]
+         [f"ovo_de_{ave}" for ave in AVES] + [f"ovo_gerador_{ave}" for ave in AVES] + ["franganto", "ovo_cozido", "omelete", "ovo_de_ouro"]
 
 
 def atlas_de_itens():
@@ -691,6 +777,7 @@ def _ingles(chave):
         "pato_cru": "Raw Duck", "pato_assado": "Cooked Duck", "ovo_de_pato": "Duck Egg",
         "ganso_cru": "Raw Goose", "ganso_assado": "Cooked Goose", "ovo_de_ganso": "Goose Egg",
         "franganto": "Franganto", "ovo_cozido": "Boiled Egg", "omelete": "Omelette",
+        "ovo_de_ouro": "Golden Egg",
     }
     return traducao[chave]
 

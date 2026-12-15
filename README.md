@@ -12,12 +12,16 @@ Addon para Minecraft Bedrock que traz o **ganso** e o **pato**, com o **Frangant
   - O ovo jogado, ou lançado pelo **dispensador**, pode nascer um filhote (1 chance em 8, igual ao ovo de galinha).
 - **Cruzam** com sementes e nasce um filhote.
 - **Planam como a galinha:** caindo de um lugar alto, descem devagar e não se machucam.
+- **Dormem à noite:** o ganso dorme e o pato senta. Acordam se chegar outro bicho ou um jogador andando; agachado, você passa sem acordar.
+- **Pato assustado voa:** quando apanha, o pato dá uma voadinha curta e desce planando.
 - **Drops:** soltam pena e carne crua. Se morrem pegando fogo, a carne já sai assada.
 - **Carne crua:** assa na fornalha, no defumador e na fogueira.
 - **Franganto:** junte frango assado, pato assado e ganso assado na mesa de trabalho. Ele enche 8 coxinhas da fome, com a saturação da cenoura dourada.
 - **O ganso** é manso, mas se apanhar fica bravo e bica. Os gansos perto também ficam bravos.
-- **Ganso de guarda:** o ganso adulto que vê um zumbi, esqueleto, aranha ou saqueador a até 10 blocos grasna alto e vai para cima, e chama os gansos de perto. Ele deixa em paz creeper, enderman e piglin zumbi, que estragariam a fazenda.
+- **Ganso de guarda:** o ganso adulto que vê um zumbi, esqueleto, aranha, saqueador ou raposa (que caça galinha) a até 10 blocos grasna alto e vai para cima, e chama os gansos de perto. Ele deixa em paz creeper, enderman e piglin zumbi, que estragariam a fazenda.
 - **Ganso ladrão:** a cada 3 a 7 minutos o ganso fica travesso por 25 segundos. Nesse tempo ele pega o que achar no chão e foge de você. Para recuperar, jogue uma semente perto dele: ele larga o que roubou para pegar a semente. Se morrer, solta o que estava segurando.
+- **Ganso dos ovos de ouro:** muito de vez em quando (uma vez a cada uma ou duas horas de jogo) o ganso bota um ovo de ouro. Na fornalha, ele vira uma barra de ouro.
+- **Ganso de estimação:** dê trigo a um ganso adulto até ele aceitar (corações). Ele passa a seguir você, bica quem te ataca e quem você ataca, e senta quando você manda. Domado, ele não rouba mais nem foge de você, e não some do mundo.
 - **Filhotes atrás da mãe:** os filhotes seguem a mãe antes de qualquer outra coisa, na terra e na água.
 - **Pato pescador:** nadando, o pato de vez em quando (a cada 4 a 8 minutos) traz um bacalhau cru.
 - **Ovos na cozinha:**
@@ -36,7 +40,7 @@ Addon para Minecraft Bedrock que traz o **ganso** e o **pato**, com o **Frangant
 ## De onde vem cada coisa
 
 - **Nosso:** o comportamento, os itens, as receitas, os drops, o nascimento e os nomes, em [bichos/conteudo.py](bichos/conteudo.py).
-  - Os ícones do ovo cozido e da omelete também são nossos: ficam em [recursos/](recursos/) e são desenhados por [ferramentas/icones.py](ferramentas/icones.py).
+  - Os ícones do ovo cozido, da omelete e do ovo de ouro também são nossos: ficam em [recursos/](recursos/) e são desenhados por [ferramentas/icones.py](ferramentas/icones.py).
 - **Do Naturalist 3.0:** o modelo, as animações, as texturas e os sons do pato e do ganso.
   - Eles **não ficam no repositório**: o [bichos/importar.py](bichos/importar.py) copia esses arquivos do zip que você tem para `vendor/`, e o `.gitignore` deixa `fontes/` e `vendor/` de fora.
 
@@ -74,5 +78,10 @@ python -m pytest
 15. Ande para longe (mais de 60 blocos) e volte de dia: os patos e gansos devem continuar lá, como as galinhas.
 16. Empurre um pato e um ganso de um penhasco: os dois devem descer devagar, sem as bolinhas de efeito, e chegar sem dano.
 17. Deixe patinhos perto de gansos e de uma pata: os patinhos devem ir atrás da pata, nunca do ganso.
+18. À noite, olhe de longe: os gansos devem dormir e os patos sentar. Chegue agachado e depois andando: andando, eles acordam.
+19. Leve uma raposa (ovo gerador) para perto dos gansos: eles devem ir para cima dela.
+20. Use `/give @s bichos:ovo_de_ouro` e ponha o ovo de ouro na fornalha: deve sair uma barra de ouro.
+21. Dê trigo a um ganso até aparecerem corações. Ande: ele deve seguir você. Bata num zumbi: o ganso deve ajudar. Toque nele com a mão vazia: ele deve sentar.
+22. Bata num pato: ele deve subir um pouco no ar e descer devagar.
 
 Se algo não aparecer, copie o log de conteúdo do jogo (Configurações > Criador > Log de conteúdo).

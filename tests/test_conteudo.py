@@ -320,7 +320,7 @@ def _familias_alvo(ganso):
 def test_ganso_adulto_vai_atras_de_monstro_que_chega_perto(arquivos):
     ganso = arquivos["BP/entities/ganso.json"]["minecraft:entity"]
     guarda, familias = _familias_alvo(ganso)
-    assert familias == ["zombie", "skeleton", "spider", "illager"]
+    assert familias == ["zombie", "skeleton", "spider", "illager", "fox"]
     assert guarda["must_see"] is True
     assert guarda["within_radius"] == 10
     # ao ver o monstro fica bravo, e o bravo chama os gansos de perto
@@ -473,7 +473,7 @@ def test_pato_na_agua_pesca_peixe_de_vez_em_quando(arquivos):
 
 def test_ganso_nao_pesca(arquivos):
     entradas = _grupo(arquivos["BP/entities/ganso.json"], "bichos:adulto")["minecraft:spawn_entity"]["entities"]
-    assert [e["spawn_item"] for e in entradas] == ["bichos:ovo_de_ganso"]
+    assert [e["spawn_item"] for e in entradas] == ["bichos:ovo_de_ganso", "bichos:ovo_de_ouro"]
 
 
 def test_pato_e_ganso_nao_sao_da_mesma_familia(arquivos):
@@ -513,3 +513,108 @@ def test_plana_quando_cai(arquivos, ave):
         "add": {"component_groups": ["bichos:pousado"]},
         "remove": {"component_groups": ["bichos:planando"]},
         "set_property": {"bichos:planando": False}}
+
+
+# --- Dormir à noite ---------------------------------------------------------
+
+@pytest.mark.parametrize("ave", AVES)
+def test_dorme_a_noite(arquivos, ave):
+    """À noite entra um cochilo como o da raposa; o sensor só dispara quando vira o dia ou a noite."""
+    entidade = arquivos[f"BP/entities/{ave}.json"]["minecraft:entity"]
+    assert entidade["description"]["properties"]["bichos:noite"] == {
+        "type": "bool", "default": False, "client_sync": False}
+    sensor = {t["event"]: t["filters"]["all_of"]
+              for t in entidade["components"]["minecraft:environment_sensor"]["triggers"]}
+    assert sensor["bichos:anoiteceu"] == [
+        {"test": "is_daytime", "value": False},
+        {"test": "bool_property", "domain": "bichos:noite", "value": False}]
+    assert sensor["bichos:amanheceu"] == [
+        {"test": "is_daytime", "value": True},
+        {"test": "bool_property", "domain": "bichos:noite", "value": True}]
+    cochilo = entidade["component_groups"]["bichos:dormindo"]["minecraft:behavior.nap"]
+    assert {"test": "on_ground", "value": True} in cochilo["can_nap_filters"]["all_of"]
+    assert {"test": "in_water", "value": False} in cochilo["can_nap_filters"]["all_of"]
+    acordar_nao = cochilo["wake_mob_exceptions"]["any_of"]
+    for outro in ("pato", "ganso"):
+        assert {"test": "is_family", "subject": "other", "value": outro} in acordar_nao
+    assert {"test": "is_sneaking", "subject": "other", "value": True} in acordar_nao
+    eventos = entidade["events"]
+    assert eventos["bichos:anoiteceu"] == {
+        "add": {"component_groups": ["bichos:dormindo"]}, "set_property": {"bichos:noite": True}}
+    assert eventos["bichos:amanheceu"] == {
+        "remove": {"component_groups": ["bichos:dormindo"]}, "set_property": {"bichos:noite": False}}
+
+
+# --- Ganso dos ovos de ouro -------------------------------------------------
+
+def test_ganso_bota_ovo_de_ouro_muito_de_vez_em_quando(arquivos):
+    ouro = _botar(arquivos["BP/entities/ganso.json"], "bichos:ovo_de_ouro")
+    assert (ouro["min_wait_time"], ouro["max_wait_time"]) == (3600, 7200)
+    assert ouro["spawn_sound"] == "plop"
+
+
+def test_pato_nao_bota_ovo_de_ouro(arquivos):
+    assert "ovo_de_ouro" not in json.dumps(arquivos["BP/entities/pato.json"])
+
+
+def test_ovo_de_ouro_vira_barra_de_ouro(arquivos):
+    item = arquivos["BP/items/ovo_de_ouro.json"]["minecraft:item"]
+    assert item["components"]["minecraft:display_name"]["value"] == "Ovo de ouro"
+    assert "minecraft:projectile" not in item["components"]  # não é de jogar
+    receita = arquivos["BP/recipes/ovo_de_ouro_na_fornalha.json"]["minecraft:recipe_furnace"]
+    assert receita["input"] == "bichos:ovo_de_ouro"
+    assert receita["output"] == "minecraft:gold_ingot"
+    assert set(receita["tags"]) >= {"furnace", "blast_furnace"}
+    assert "item.bichos:ovo_de_ouro.name=Golden Egg" in arquivos["RP/texts/en_US.lang"]
+
+
+# --- Ganso de estimação -----------------------------------------------------
+
+def test_ganso_adulto_e_domado_com_trigo(arquivos):
+    """Trigo e não semente: semente já serve para cruzar e para atrair."""
+    ganso = arquivos["BP/entities/ganso.json"]["minecraft:entity"]
+    domar = ganso["component_groups"]["bichos:selvagem"]["minecraft:tameable"]
+    assert domar == {"probability": 0.33, "tame_items": ["wheat"],
+                     "tame_event": {"event": "bichos:foi_domado", "target": "self"}}
+    assert "bichos:selvagem" in ganso["events"]["bichos:nasce_adulto"]["add"]["component_groups"]
+    assert "bichos:selvagem" in ganso["events"]["minecraft:ageable_grow_up"]["add"]["component_groups"]
+
+
+def test_ganso_domado_segue_e_defende_o_dono(arquivos):
+    ganso = arquivos["BP/entities/ganso.json"]["minecraft:entity"]
+    domado = ganso["component_groups"]["bichos:domado"]
+    for componente in ("minecraft:is_tamed", "minecraft:persistent", "minecraft:sittable",
+                       "minecraft:behavior.stay_while_sitting", "minecraft:behavior.follow_owner",
+                       "minecraft:behavior.owner_hurt_by_target", "minecraft:behavior.owner_hurt_target"):
+        assert componente in domado, componente
+    # domado não fica mais travesso: não foge do dono nem rouba
+    assert ganso["events"]["bichos:foi_domado"] == {
+        "add": {"component_groups": ["bichos:domado"]},
+        "remove": {"component_groups": ["bichos:selvagem", "bichos:calmo", "bichos:travesso"]}}
+
+
+def test_pato_nao_e_domado(arquivos):
+    assert "tameable" not in json.dumps(arquivos["BP/entities/pato.json"])
+
+
+# --- Pato assustado voa -----------------------------------------------------
+
+def test_pato_que_apanha_da_uma_voadinha(arquivos):
+    """Levitação curta e invisível; na descida, o planar segura a queda."""
+    pato = arquivos["BP/entities/pato.json"]["minecraft:entity"]
+    gatilhos = pato["components"]["minecraft:damage_sensor"]["triggers"]
+    assert gatilhos[0] == {"cause": "fall", "deals_damage": False}
+    for causa in ("entity_attack", "projectile"):
+        assert {"cause": causa, "deals_damage": True,
+                "on_damage": {"event": "bichos:assustou", "target": "self"}} in gatilhos
+    assert pato["component_groups"]["bichos:voando"]["minecraft:spell_effects"] == {"add_effects": [{
+        "effect": "levitation", "duration": 1, "amplifier": 3, "visible": False,
+        "display_on_screen_animation": False}]}
+    # tira e põe de novo: o spell_effects só age quando o grupo entra
+    assert pato["events"]["bichos:assustou"] == {"sequence": [
+        {"remove": {"component_groups": ["bichos:voando"]}},
+        {"add": {"component_groups": ["bichos:voando"]}}]}
+
+
+def test_ganso_nao_voa_quando_apanha(arquivos):
+    assert "bichos:voando" not in arquivos["BP/entities/ganso.json"]["minecraft:entity"]["component_groups"]

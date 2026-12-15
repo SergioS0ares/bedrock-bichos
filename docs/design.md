@@ -48,6 +48,14 @@ O dono quer o ganso e o pato do Naturalist 3.0 sem o resto do mod, que é bichad
 - **Patinho atrás do ganso:** os dois tinham a família `bichos_ave`, que nada usava. A suspeita é que o `follow_parent` aceita um adulto da mesma família como mãe, e a documentação não diz como ele escolhe. A família saiu: agora os dois só têm `mob` em comum, como a vaca e a ovelha.
 - **Planar:** a queda lenta da galinha vem embutida no jogo, e bicho de addon não tem esse recurso. O jeito foi montar com um `environment_sensor`. Com `vertical_speed < -2` fora da água, entra o grupo `bichos:planando`, com o `spell_effects` de `slow_falling` invisível. Ao tocar o chão ou a água, entra o `bichos:pousado`, que tira o efeito. São dois grupos porque o `spell_effects` só age quando o grupo entra. A propriedade `bichos:planando` faz o sensor disparar só na troca de estado, e não a cada tick.
 
+## Mais ideias (2026-12-15)
+
+- **Dormir à noite:** o mesmo sensor, com a propriedade `bichos:noite` como trava, põe à noite e tira de dia o grupo `bichos:dormindo`. O grupo tem o `behavior.nap` da raposa, só no chão e fora da água. Pato, ganso e jogador agachado não acordam ninguém. O ganso usa a animação `sleep` do Naturalist, que já respondia a `q.is_sleeping`. O pato não tem animação de dormir, então o importador faz o estado de sentar do controle dele aceitar `q.is_sleeping` também.
+- **Ganso contra a raposa:** `fox` entrou no `GUARDA_CONTRA`.
+- **Ovo de ouro:** terceira entrada no `spawn_entity` do ganso adulto, de 3600 a 7200 s. A fornalha só devolve um item por receita, por isso o ovo vira uma barra de ouro (9 pepitas) e não pepitas. O ícone é nosso, de `ferramentas/icones.py`.
+- **Ganso de estimação:** o grupo `bichos:selvagem` tem o `tameable` (trigo, chance de 0,33, como o osso do lobo). O trigo foi escolhido porque a semente já serve para cruzar e para atrair, e o mesmo item em dois usos brigaria. O grupo `bichos:domado` é o do lobo: `is_tamed`, `follow_owner`, `owner_hurt_by_target`, `owner_hurt_target`, `sittable` e `stay_while_sitting`, mais o `persistent`. Ao domar, saem os grupos `bichos:calmo` e `bichos:travesso`: o ganso domado não rouba nem foge do dono.
+- **Pato assustado:** o `damage_sensor` do pato dispara `bichos:assustou` com dano de ataque ou de projétil. O evento tira e põe de novo o grupo `bichos:voando`, que tem levitação de 1 s, nível 4 e invisível. Na descida, o planar segura a queda.
+
 ## Decisões
 
 - **Repositório público, com o código todo nosso:**

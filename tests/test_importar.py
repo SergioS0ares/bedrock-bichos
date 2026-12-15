@@ -25,6 +25,9 @@ def _zip_falso(caminho):
         else:
             arquivos[origem] = _json({"x": "geometry.sf_nba.duck", "y": "q.property('sf_nba:is_swimming')",
                                       "z": "textures/sf/nba/entity/duck/duck"})
+    # o controle do pato senta quando q.is_sitting, como no Naturalist
+    arquivos["animation_controllers/duck.rp_ac.json"] = _json({
+        "entra": "(q.is_sitting && q.is_on_ground)", "sai": "!(q.is_sitting && q.is_on_ground)"})
     # a cabeça do ganso como no modelo do Naturalist: pescoço, bico e o ponto da guia
     arquivos["models/entity/goose.geo.json"] = _json({"format_version": "1.12.0", "minecraft:geometry": [{
         "description": {"identifier": "geometry.sf_nba.goose"},
@@ -177,3 +180,23 @@ def test_falta_a_cabeca_do_ganso(tmp_path):
             z.writestr(n, d)
     with pytest.raises(importar.FaltouArquivo, match="cabeça"):
         importar.importar(str(origem), str(tmp_path / "vendor"))
+
+
+def test_pato_dormindo_usa_a_animacao_de_sentar(vendor):
+    """O pato não tem animação de dormir: dormindo, ele senta."""
+    controle = json.loads((vendor / "RP/animation_controllers/pato.ac.json").read_text(encoding="utf-8"))
+    assert controle == {"entra": "((q.is_sitting || q.is_sleeping) && q.is_on_ground)",
+                        "sai": "!((q.is_sitting || q.is_sleeping) && q.is_on_ground)"}
+
+
+def test_controle_do_pato_sem_sentar_avisa(tmp_path):
+    caminho = tmp_path / "naturalist.zip"
+    _zip_falso(caminho)
+    with zipfile.ZipFile(caminho) as z:
+        itens = {n: z.read(n) for n in z.namelist()}
+    itens[PREFIXO + "animation_controllers/duck.rp_ac.json"] = _json({"x": "q.is_on_ground"})
+    with zipfile.ZipFile(caminho, "w") as z:
+        for nome, dados in itens.items():
+            z.writestr(nome, dados)
+    with pytest.raises(importar.FaltouArquivo, match="sentar"):
+        importar.importar(str(caminho), str(tmp_path / "vendor"))
