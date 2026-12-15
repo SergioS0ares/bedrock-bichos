@@ -45,6 +45,8 @@ O dono quer o ganso e o pato do Naturalist 3.0 sem o resto do mod, que é bichad
 - **Ovo parado no chão:** o item e a entidade do ovo jogado tinham o mesmo nome (`bichos:ovo_de_pato`), e o ovo virava um bicho parado que apanhava e não chocava. A entidade passou a ser `bichos:ovo_de_<ave>_jogado`, e um teste garante que nenhuma entidade tem o nome de um item.
 - **Bolhas na água:** o grupo `bichos:na_agua` usava o `minecraft:buoyant`, que no jogo só o barco usa, sem gravidade. O filhote boiava com a cabeça dentro da água e se afogava, soltando bolha e gemendo. O grupo saiu: o bicho boia com o `behavior.float`, como a galinha, e respira na água. O sensor também piscava na beira, onde o bicho está na água e no chão ao mesmo tempo. Agora ele só sai da água pisando fora dela.
 - **Despawn:** era `despawn_from_distance`, que some com o bicho só pela distância. Agora é o filtro da galinha.
+- **Patinho atrás do ganso:** os dois tinham a família `bichos_ave`, que nada usava. A suspeita é que o `follow_parent` aceita um adulto da mesma família como mãe, e a documentação não diz como ele escolhe. A família saiu: agora os dois só têm `mob` em comum, como a vaca e a ovelha.
+- **Planar:** a queda lenta da galinha vem embutida no jogo, e bicho de addon não tem esse recurso. O jeito foi montar com um `environment_sensor`. Com `vertical_speed < -2` fora da água, entra o grupo `bichos:planando`, com o `spell_effects` de `slow_falling` invisível. Ao tocar o chão ou a água, entra o `bichos:pousado`, que tira o efeito. São dois grupos porque o `spell_effects` só age quando o grupo entra. A propriedade `bichos:planando` faz o sensor disparar só na troca de estado, e não a cada tick.
 
 ## Decisões
 

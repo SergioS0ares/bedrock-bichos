@@ -50,7 +50,7 @@ FORMATO_ENTIDADE = "1.21.70"
 
 def _componentes_comuns(ave, a):
     return {
-        "minecraft:type_family": {"family": [ave, "bichos_ave", "mob"]},
+        "minecraft:type_family": {"family": [ave, "mob"]},
         "minecraft:health": {"value": a["vida"], "max": a["vida"]},
         "minecraft:collision_box": a["caixa"],
         "minecraft:movement": {"value": 0.25},
@@ -92,6 +92,16 @@ def _componentes_comuns(ave, a):
                 {"test": "on_ground"},
                 {"test": "bool_property", "domain": "bichos:nadando", "value": True}]},
              "event": "bichos:saiu_da_agua"},
+            # planar como a galinha: caindo, ganha queda lenta; o jogo não dá isso a bicho de addon
+            {"filters": {"all_of": [
+                {"test": "vertical_speed", "operator": "<", "value": -2.0},
+                {"test": "in_water", "value": False},
+                {"test": "bool_property", "domain": "bichos:planando", "value": False}]},
+             "event": "bichos:comecou_a_cair"},
+            {"filters": {"all_of": [
+                {"test": "bool_property", "domain": "bichos:planando", "value": True},
+                {"any_of": [{"test": "on_ground"}, {"test": "in_water"}]}]},
+             "event": "bichos:pousou"},
         ]},
         "minecraft:behavior.float": {"priority": 0},
         "minecraft:behavior.tempt": {"priority": 4, "speed_multiplier": 1.0, "items": SEMENTES},
@@ -126,6 +136,10 @@ def _o_que_o_adulto_solta(ave):
 
 def _grupos(ave):
     return {
+        # o spell_effects age só quando o grupo entra, por isso um grupo para pôr e outro para tirar
+        "bichos:planando": {"minecraft:spell_effects": {"add_effects": [{
+            "effect": "slow_falling", "duration": 30, "visible": False, "display_on_screen_animation": False}]}},
+        "bichos:pousado": {"minecraft:spell_effects": {"remove_effects": ["slow_falling"]}},
         "bichos:filhote": {
             "minecraft:is_baby": {},
             "minecraft:scale": {"value": 0.5},
@@ -174,6 +188,14 @@ def _eventos(ave, a):
         # boiar fica com o behavior.float, como a galinha; isto só troca a animação
         "bichos:entrou_na_agua": {"set_property": {"bichos:nadando": True}},
         "bichos:saiu_da_agua": {"set_property": {"bichos:nadando": False}},
+        "bichos:comecou_a_cair": {
+            "add": {"component_groups": ["bichos:planando"]},
+            "remove": {"component_groups": ["bichos:pousado"]},
+            "set_property": {"bichos:planando": True}},
+        "bichos:pousou": {
+            "add": {"component_groups": ["bichos:pousado"]},
+            "remove": {"component_groups": ["bichos:planando"]},
+            "set_property": {"bichos:planando": False}},
     }
     if len(a["cores"]) > 1:
         # cor sorteada quando nasce no mundo; o filhote de ovo ou cruzamento também sorteia
@@ -234,7 +256,8 @@ def _ganso_ladrao(componentes, grupos):
 
 def entidade(ave):
     a = AVES[ave]
-    propriedades = {"bichos:nadando": {"type": "bool", "default": False, "client_sync": True}}
+    propriedades = {"bichos:nadando": {"type": "bool", "default": False, "client_sync": True},
+                    "bichos:planando": {"type": "bool", "default": False, "client_sync": False}}
     if len(a["cores"]) > 1:
         propriedades["bichos:cor"] = {
             "type": "int", "range": [0, len(a["cores"]) - 1], "default": 0, "client_sync": True}

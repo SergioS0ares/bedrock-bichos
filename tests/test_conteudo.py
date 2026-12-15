@@ -143,7 +143,7 @@ def test_sabe_quando_esta_nadando(arquivos, ave):
     assert entidade["description"]["properties"]["bichos:nadando"] == {
         "type": "bool", "default": False, "client_sync": True}
     eventos = [t["event"] for t in entidade["components"]["minecraft:environment_sensor"]["triggers"]]
-    assert eventos == ["bichos:entrou_na_agua", "bichos:saiu_da_agua"]
+    assert eventos[:2] == ["bichos:entrou_na_agua", "bichos:saiu_da_agua"]
 
 
 @pytest.mark.parametrize("ave", AVES)
@@ -474,3 +474,42 @@ def test_pato_na_agua_pesca_peixe_de_vez_em_quando(arquivos):
 def test_ganso_nao_pesca(arquivos):
     entradas = _grupo(arquivos["BP/entities/ganso.json"], "bichos:adulto")["minecraft:spawn_entity"]["entities"]
     assert [e["spawn_item"] for e in entradas] == ["bichos:ovo_de_ganso"]
+
+
+def test_pato_e_ganso_nao_sao_da_mesma_familia(arquivos):
+    """O filhote de pato ia atrás do ganso: a família bichos_ave, dos dois, fazia o ganso
+    passar por mãe. Só "mob" fica em comum, como vaca e ovelha."""
+    familia = {ave: set(arquivos[f"BP/entities/{ave}.json"]["minecraft:entity"]["components"]
+                        ["minecraft:type_family"]["family"]) for ave in AVES}
+    assert familia["pato"] & familia["ganso"] == {"mob"}
+
+
+@pytest.mark.parametrize("ave", AVES)
+def test_plana_quando_cai(arquivos, ave):
+    """Como a galinha: caindo, ganha queda lenta sem as bolinhas do efeito; ao pousar, perde."""
+    entidade = arquivos[f"BP/entities/{ave}.json"]["minecraft:entity"]
+    assert entidade["description"]["properties"]["bichos:planando"] == {
+        "type": "bool", "default": False, "client_sync": False}
+    sensor = {t["event"]: t["filters"]["all_of"]
+              for t in entidade["components"]["minecraft:environment_sensor"]["triggers"]}
+    cair = sensor["bichos:comecou_a_cair"]
+    assert {"test": "vertical_speed", "operator": "<", "value": -2.0} in cair
+    assert {"test": "in_water", "value": False} in cair
+    assert {"test": "bool_property", "domain": "bichos:planando", "value": False} in cair
+    pousar = sensor["bichos:pousou"]
+    assert {"test": "bool_property", "domain": "bichos:planando", "value": True} in pousar
+
+    grupos = entidade["component_groups"]
+    assert grupos["bichos:planando"]["minecraft:spell_effects"] == {"add_effects": [{
+        "effect": "slow_falling", "duration": 30, "visible": False, "display_on_screen_animation": False}]}
+    assert grupos["bichos:pousado"]["minecraft:spell_effects"] == {"remove_effects": ["slow_falling"]}
+
+    eventos = entidade["events"]
+    assert eventos["bichos:comecou_a_cair"] == {
+        "add": {"component_groups": ["bichos:planando"]},
+        "remove": {"component_groups": ["bichos:pousado"]},
+        "set_property": {"bichos:planando": True}}
+    assert eventos["bichos:pousou"] == {
+        "add": {"component_groups": ["bichos:pousado"]},
+        "remove": {"component_groups": ["bichos:planando"]},
+        "set_property": {"bichos:planando": False}}

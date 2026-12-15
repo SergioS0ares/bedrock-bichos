@@ -11,6 +11,7 @@ Addon para Minecraft Bedrock que traz o **ganso** e o **pato**, com o **Frangant
 - **Botam ovo** a cada 5 a 10 minutos. O ovo cai como item, igual ao de galinha.
   - O ovo jogado, ou lançado pelo **dispensador**, pode nascer um filhote (1 chance em 8, igual ao ovo de galinha).
 - **Cruzam** com sementes e nasce um filhote.
+- **Planam como a galinha:** caindo de um lugar alto, descem devagar e não se machucam.
 - **Drops:** soltam pena e carne crua. Se morrem pegando fogo, a carne já sai assada.
 - **Carne crua:** assa na fornalha, no defumador e na fogueira.
 - **Franganto:** junte frango assado, pato assado e ganso assado na mesa de trabalho. Ele enche 8 coxinhas da fome, com a saturação da cenoura dourada.
@@ -71,5 +72,7 @@ python -m pytest
 13. Faça um bolo e uma torta de abóbora com ovo de pato. Asse um ovo de galinha e um de ganso, e faça a omelete.
 14. Jogue um ovo de pato no chão: ele deve quebrar na hora, como o de galinha, e não ficar parado no chão.
 15. Ande para longe (mais de 60 blocos) e volte de dia: os patos e gansos devem continuar lá, como as galinhas.
+16. Empurre um pato e um ganso de um penhasco: os dois devem descer devagar, sem as bolinhas de efeito, e chegar sem dano.
+17. Deixe patinhos perto de gansos e de uma pata: os patinhos devem ir atrás da pata, nunca do ganso.
 
 Se algo não aparecer, copie o log de conteúdo do jogo (Configurações > Criador > Log de conteúdo).
